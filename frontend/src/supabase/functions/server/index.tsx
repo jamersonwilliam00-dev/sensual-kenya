@@ -49,7 +49,8 @@ function publicMediaUrl(path: string) {
 // Turns an old expiring signed link to our media bucket into its permanent public link
 function permanentMediaUrl(url: unknown) {
   if (typeof url !== 'string') return url;
-  const match = url.match(new RegExp(`/storage/v1/object/sign/${MEDIA_BUCKET}/([^?]+)`));
+  // Case-insensitive: some saved links have "/Storage/" typed with a capital S.
+  const match = url.match(new RegExp(`/storage/v1/object/(?:sign|public)/${MEDIA_BUCKET}/([^?]+)`, 'i'));
   return match ? publicMediaUrl(decodeURIComponent(match[1])) : url;
 }
 
@@ -92,6 +93,14 @@ async function getUser(request: Request) {
 }
 
 // 🔒 NEW: Helper to require admin access
+function adminEmails() {
+  // Comma-separated list, set as a Supabase function secret.
+  return (Deno.env.get('ADMIN_EMAILS') || '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 async function requireAdmin(request: Request) {
   const user = await getUser(request);
   
@@ -99,8 +108,12 @@ async function requireAdmin(request: Request) {
     return { authorized: false, error: 'Authentication required', status: 401 };
   }
   
-  // Check if user has admin role in user_metadata
-  const isAdmin = user.user_metadata?.role === 'admin';
+  // Admins are the accounts listed in ADMIN_EMAILS (a function secret), or
+  // accounts given role "admin" in app_metadata. Never trust user_metadata:
+  // every signed-in user can change their own.
+  const isAdmin =
+    user.app_metadata?.role === 'admin' ||
+    (!!user.email && adminEmails().includes(user.email.toLowerCase()));
   
   if (!isAdmin) {
     console.log(`⚠️ SECURITY: Unauthorized admin access attempt by ${user.email} at ${new Date().toISOString()}`);
@@ -183,6 +196,11 @@ app.post('/make-server-afd25991/signup', async (c) => {
       if (!name) missing.push('name');
       console.log('Missing fields:', missing);
       return c.json({ error: `Missing required fields: ${missing.join(', ')}` }, 400);
+    }
+
+    // Admin accounts are never created through public sign-up.
+    if (adminEmails().includes(String(email).trim().toLowerCase())) {
+      return c.json({ error: 'This email cannot be used to sign up' }, 403);
     }
     
     // Sanitize name

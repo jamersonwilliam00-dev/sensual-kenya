@@ -15,17 +15,39 @@ interface AuthDialogProps {
   mode?: 'user' | 'admin';
 }
 
-// Secure admin password - only for authorized personnel
-const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PWD;
 
 export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: AuthDialogProps) {
   const [loading, setLoading] = useState(false);
   const [password, setPassword] = useState('');
+  const [adminEmail, setAdminEmail] = useState('');
   
   // User registration/login fields
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [userPassword, setUserPassword] = useState('');
+
+  // Emails a link for choosing a (new) password. The same message is shown
+  // whether or not the email has an account.
+  const sendAdminResetLink = async () => {
+    const email = adminEmail.trim();
+    if (!email) {
+      toast.error('Enter your admin email first');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { createClient } = await import('../utils/supabase/client');
+      const { error } = await createClient().auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin,
+      });
+      if (error) throw error;
+      toast.success('If that email is an admin, a link is on its way. Check your inbox and spam.');
+    } catch (error: any) {
+      toast.error(error?.message || 'Could not send the email. Try again in a few minutes.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Admin login handler - simplified with auto Supabase setup
   const handleAdminSubmit = async (e: React.FormEvent) => {
@@ -34,84 +56,23 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
 
     try {
       // Verify the password
-      if (password !== ADMIN_PASSWORD) {
-        toast.error('Invalid admin password');
+      // Supabase checks the password; the site itself never holds a copy of it.
+      const { createClient } = await import('../utils/supabase/client');
+      const supabase = createClient();
+
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+        email: adminEmail.trim(),
+        password,
+      });
+
+      if (signInError || !signInData.session) {
+        toast.error('Invalid email or password');
         setPassword('');
         setLoading(false);
         return;
       }
 
-      // Get or create Supabase admin session
-      const { createClient } = await import('../utils/supabase/client');
-      const { projectId, publicAnonKey } = await import('../utils/supabase/info');
-      const supabase = createClient();
-      
-      let adminToken: string | null = null;
-      
-      // First, try to sign in
-      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email: 'admin@sensualkenya.co.ke',
-        password: password,
-      });
-
-      if (!signInError && signInData.session) {
-        // Successfully signed in
-        adminToken = signInData.session.access_token;
-      } else {
-        // Need to create account - call server signup endpoint
-        try {
-          const signupRes = await fetch(
-            `https://${projectId}.supabase.co/functions/v1/make-server-afd25991/signup`,
-            {
-              method: 'POST',
-              headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${publicAnonKey}`
-              },
-              body: JSON.stringify({
-                email: 'admin@sensualkenya.co.ke',
-                password: password,
-                name: 'Sensual Kenya Admin'
-              })
-            }
-          );
-
-          if (signupRes.ok) {
-            // Account created, now sign in
-            const { data: newSignInData, error: newSignInError } = await supabase.auth.signInWithPassword({
-              email: 'admin@sensualkenya.co.ke',
-              password: password,
-            });
-            
-            if (newSignInError) {
-              console.error('Sign in after signup error:', newSignInError);
-              throw new Error('Account created but sign in failed. Please try logging in again.');
-            }
-            
-            adminToken = newSignInData.session?.access_token || null;
-          } else {
-            // Signup failed - account might already exist, try signing in again
-            const signupError = await signupRes.text();
-            console.log('Signup response:', signupError);
-            
-            // Try one more sign in attempt
-            const { data: retryData, error: retryError } = await supabase.auth.signInWithPassword({
-              email: 'admin@sensualkenya.co.ke',
-              password: password,
-            });
-            
-            if (retryError) {
-              console.error('Retry sign in error:', retryError);
-              throw new Error('Unable to authenticate. Please check your password and try again.');
-            }
-            
-            adminToken = retryData.session?.access_token || null;
-          }
-        } catch (fetchError) {
-          console.error('Network error during signup:', fetchError);
-          throw new Error('Network error. Please check your connection and try again.');
-        }
-      }
+      const adminToken: string | null = signInData.session.access_token;
 
       if (!adminToken) {
         throw new Error('Failed to obtain admin access. Please try again.');
@@ -235,25 +196,45 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
               Admin Login
             </DialogTitle>
             <DialogDescription>
-              Authorized personnel only. Enter admin password to access the management panel.
+              Authorized personnel only. Sign in with your admin email and password.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleAdminSubmit} className="space-y-4">
             <div>
-              <Label>Admin Password</Label>
+              <Label>Admin Email</Label>
               <Input
-                type="password"
-                placeholder="Enter your admin password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                type="email"
+                autoComplete="username"
+                placeholder="you@example.com"
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
                 required
                 autoFocus
+              />
+            </div>
+            <div>
+              <Label>Password</Label>
+              <Input
+                type="password"
+                placeholder="Your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Verifying...' : 'Access Admin Panel'}
             </Button>
+            <button
+              type="button"
+              onClick={sendAdminResetLink}
+              disabled={loading}
+              className="w-full text-center text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+            >
+              First time, or forgot your password? Email me a link
+            </button>
           </form>
         </DialogContent>
       </Dialog>
