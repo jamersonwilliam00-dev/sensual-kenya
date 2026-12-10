@@ -14,6 +14,7 @@ import { Separator } from './ui/separator';
 import { ProductForm } from './admin/ProductForm';
 import { uploadMedia } from './admin/uploadMedia';
 import { productImages } from '../lib/product';
+import { ARTICLE_CATEGORIES } from '../content/articles';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner@2.0.3';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
@@ -819,9 +820,15 @@ function BlogPostForm({ post, onSave, loading, accessToken }: any) {
         <Input
           value={formData.category || ''}
           onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-          placeholder="e.g., Product Guide, Relationship Tips"
+          placeholder="e.g., Couples, Product Guides, Gossip & Fun"
+          list="blog-categories"
           required
         />
+        <datalist id="blog-categories">
+          {['Gossip & Fun', ...ARTICLE_CATEGORIES].map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
       </div>
       <div>
         <Label>Excerpt (Short Description)</Label>
@@ -840,6 +847,18 @@ function BlogPostForm({ post, onSave, loading, accessToken }: any) {
           rows={10}
           required
         />
+        <p className="mt-1 text-xs text-muted-foreground">
+          Use "## " for headings, "- " for lists and **double stars** for bold.
+        </p>
+      </div>
+      <div>
+        <Label>Video (optional)</Label>
+        <Input
+          value={formData.video || ''}
+          onChange={(e) => setFormData({ ...formData, video: e.target.value })}
+          placeholder="Paste a YouTube, TikTok or Vimeo link"
+        />
+        <p className="mt-1 text-xs text-muted-foreground">Shown at the top of the article instead of the image.</p>
       </div>
       <div className="space-y-2">
         <Label>Featured Image</Label>
