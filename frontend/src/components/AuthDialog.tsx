@@ -26,6 +26,29 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
   const [name, setName] = useState('');
   const [userPassword, setUserPassword] = useState('');
 
+  // Emails a link for choosing a (new) password. The same message is shown
+  // whether or not the email has an account.
+  const sendAdminResetLink = async () => {
+    const email = adminEmail.trim();
+    if (!email) {
+      toast.error('Enter your admin email first');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { createClient } = await import('../utils/supabase/client');
+      const { error } = await createClient().auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin,
+      });
+      if (error) throw error;
+      toast.success('If that email is an admin, a link is on its way. Check your inbox and spam.');
+    } catch (error: any) {
+      toast.error(error?.message || 'Could not send the email. Try again in a few minutes.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Admin login handler - simplified with auto Supabase setup
   const handleAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -204,6 +227,14 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Verifying...' : 'Access Admin Panel'}
             </Button>
+            <button
+              type="button"
+              onClick={sendAdminResetLink}
+              disabled={loading}
+              className="w-full text-center text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+            >
+              First time, or forgot your password? Email me a link
+            </button>
           </form>
         </DialogContent>
       </Dialog>

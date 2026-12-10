@@ -8,6 +8,7 @@ import { BlogPage } from './components/BlogPage';
 import { ContactPage } from './components/ContactPage';
 import { AdminPanel } from './components/AdminPanel';
 import { AuthDialog } from './components/AuthDialog';
+import { SetPasswordDialog } from './components/SetPasswordDialog';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { CheckoutPage } from './components/CheckoutPage';
 import { UserDashboard } from './components/UserDashboard';
@@ -594,6 +595,8 @@ export default function App() {
         onSuccess={authMode === 'admin' ? handleAdminAuthSuccess : handleUserAuthSuccess}
         mode={authMode}
       />
+
+      <SetPasswordDialog />
 
       <Toaster />
     </div>
