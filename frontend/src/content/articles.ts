@@ -81,6 +81,76 @@ export const ARTICLE_CATEGORIES = [
 
 export const ARTICLES: Article[] = [
   {
+    id: 'spice-up-your-relationship',
+    title: '5 Ways to Spice Up Your Relationship',
+    excerpt: 'Small surprises, new experiences and honest conversation. Five simple ways to bring back the spark and feel closer to your partner.',
+    category: 'Couples',
+    createdAt: '2025-01-10T10:00:00+03:00',
+    readTime: 6,
+    products: [P.coupleMoments, P.truthOrDare, P.redBodysuit, P.remoteGSpot],
+    content: `Every relationship goes through seasons. In the beginning, everything feels new. Later, work, family and bills take over, and date nights quietly disappear. That's normal, and the good news is that the spark rarely disappears for good. It usually just needs a little attention.
+
+Here are five simple ways to bring it back.
+
+## 1. Surprise each other with small gestures
+
+Big romantic gestures are lovely, but it's the small, regular ones that keep a relationship warm.
+
+- Leave a note in their bag or send a voice note in the middle of the day.
+- Bring home their favourite snack without being asked.
+- Plan a surprise date, even if it's just chips and a walk.
+
+The message behind every small surprise is the same: "I'm thinking about you."
+
+## 2. Try something new together
+
+Doing new things together releases the same excitement you felt when you first met. It doesn't have to be expensive:
+
+- Take a dance class or cook a recipe from a different country.
+- Visit a part of Kenya neither of you has explored.
+- Play a couples' card game instead of watching TV.
+- Explore something new in the bedroom, at a pace you're both comfortable with.
+
+Need ideas? Try our [7 couple games for a night in](article:couple-games-night-in).
+
+## 3. Talk openly about what you want
+
+Many couples spend years together without ever really talking about their desires. Start gently:
+
+1. Choose a relaxed moment, not the middle of an argument.
+2. Share one thing you love about your intimate life before suggesting anything new.
+3. Ask questions and really listen to the answers.
+4. Agree that either of you can say "not for me" without hurt feelings.
+
+A deck of conversation cards like **Couple Moments** can make the first conversation much easier. Read more in [how to talk to your partner about toys](article:talking-about-toys).
+
+## 4. Protect your quality time
+
+Quality time is the first thing to disappear when life gets busy, so protect it on purpose.
+
+- Schedule a weekly date night, even at home.
+- Put both phones in another room during dinner.
+- Create small rituals: Sunday morning tea, an evening walk, a shared series.
+
+Our guide to [planning a romantic night in on any budget](article:romantic-night-in-any-budget) has a step-by-step plan.
+
+## 5. Explore sensual products together
+
+Sometimes a little help goes a long way. Choosing something together, whether it's lingerie, a game or a toy for two, can:
+
+- open up new conversations,
+- add playfulness and anticipation,
+- help you discover what you both enjoy.
+
+Start small. **Lingerie** is an easy way to surprise your partner, and a **remote-control vibrator** turns an ordinary evening into a secret game for two. Browse together, and let each of you pick something.
+
+## Final thoughts
+
+Every relationship is different, and what works for one couple may not work for another. The secret is to keep trying, keep talking and keep laughing together.
+
+> Every Sensual Kenya order ships in plain, discreet packaging. Browse the [couples' collection](go:main-store?category=Couples) or the [lingerie store](go:lingerie-store), or ask us anything on WhatsApp.`,
+  },
+  {
     id: 'december-gift-guide',
     title: 'The December Gift Guide: Thoughtful Gifts for Your Partner',
     excerpt: 'From cheeky card games to silky sets and toys made for two, here are gift ideas for every budget this festive season.',
