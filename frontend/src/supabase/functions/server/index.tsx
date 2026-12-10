@@ -93,7 +93,8 @@ async function getUser(request: Request) {
 
 // 🔒 NEW: Helper to require admin access
 function adminEmails() {
-  return (Deno.env.get('ADMIN_EMAILS') || 'admin@sensualkenya.co.ke')
+  // Comma-separated list, set as a Supabase function secret.
+  return (Deno.env.get('ADMIN_EMAILS') || '')
     .split(',')
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);

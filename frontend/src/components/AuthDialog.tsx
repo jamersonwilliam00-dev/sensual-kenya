@@ -15,12 +15,11 @@ interface AuthDialogProps {
   mode?: 'user' | 'admin';
 }
 
-// The admin panel signs in to this Supabase account. Its password lives only in Supabase.
-const ADMIN_EMAIL = 'admin@sensualkenya.co.ke';
 
 export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: AuthDialogProps) {
   const [loading, setLoading] = useState(false);
   const [password, setPassword] = useState('');
+  const [adminEmail, setAdminEmail] = useState('');
   
   // User registration/login fields
   const [email, setEmail] = useState('');
@@ -39,12 +38,12 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
       const supabase = createClient();
 
       const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email: ADMIN_EMAIL,
+        email: adminEmail.trim(),
         password,
       });
 
       if (signInError || !signInData.session) {
-        toast.error('Invalid admin password');
+        toast.error('Invalid email or password');
         setPassword('');
         setLoading(false);
         return;
@@ -174,20 +173,32 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
               Admin Login
             </DialogTitle>
             <DialogDescription>
-              Authorized personnel only. Enter admin password to access the management panel.
+              Authorized personnel only. Sign in with your admin email and password.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleAdminSubmit} className="space-y-4">
             <div>
-              <Label>Admin Password</Label>
+              <Label>Admin Email</Label>
               <Input
-                type="password"
-                placeholder="Enter your admin password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                type="email"
+                autoComplete="username"
+                placeholder="you@example.com"
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
                 required
                 autoFocus
+              />
+            </div>
+            <div>
+              <Label>Password</Label>
+              <Input
+                type="password"
+                placeholder="Your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
