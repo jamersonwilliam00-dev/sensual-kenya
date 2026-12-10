@@ -830,6 +830,104 @@ app.get('/make-server-afd25991/export/:type', async (c) => {
   }
 });
 
+// ==================== PICKUP MTAANI ====================
+// Proxies the Pickup Mtaani API so the API key never reaches the browser.
+// Required secrets: PICKUP_MTAANI_API_KEY, PICKUP_MTAANI_SENDER_AGENT_ID
+// (the Pickup Mtaani agent/shop where Sensual Kenya drops off parcels).
+const PICKUP_MTAANI_BASE_URL =
+  Deno.env.get('PICKUP_MTAANI_BASE_URL') ?? 'https://api.pickupmtaani.com/api/v1';
+
+async function pickupMtaani(path: string, params: Record<string, string | undefined> = {}) {
+  const apiKey = Deno.env.get('PICKUP_MTAANI_API_KEY');
+  if (!apiKey) {
+    throw new Error('PICKUP_MTAANI_API_KEY is not configured');
+  }
+
+  const url = new URL(PICKUP_MTAANI_BASE_URL + path);
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') url.searchParams.set(key, value);
+  }
+
+  const response = await fetch(url, {
+    headers: { apiKey, 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(15000),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(body?.message || `Pickup Mtaani request failed (${response.status})`);
+  }
+  return body?.data ?? body;
+}
+
+function senderAgentId() {
+  const id = Deno.env.get('PICKUP_MTAANI_SENDER_AGENT_ID');
+  if (!id) throw new Error('PICKUP_MTAANI_SENDER_AGENT_ID is not configured');
+  return id;
+}
+
+// List Pickup Mtaani agents (pickup points) - PUBLIC
+app.get('/make-server-afd25991/pickup-mtaani/agents', async (c) => {
+  try {
+    const agents = await pickupMtaani('/agents', {
+      searchKey: c.req.query('search'),
+      locationId: c.req.query('locationId'),
+    });
+    return c.json({ agents: Array.isArray(agents) ? agents : [] });
+  } catch (error) {
+    console.log('Pickup Mtaani agents error:', error);
+    return c.json({ error: String(error) }, 502);
+  }
+});
+
+// List doorstep delivery destinations - PUBLIC
+app.get('/make-server-afd25991/pickup-mtaani/doorstep-destinations', async (c) => {
+  try {
+    const destinations = await pickupMtaani('/locations/doorstep-destinations', {
+      searchKey: c.req.query('search'),
+      areaId: c.req.query('areaId'),
+    });
+    return c.json({ destinations: Array.isArray(destinations) ? destinations : [] });
+  } catch (error) {
+    console.log('Pickup Mtaani doorstep destinations error:', error);
+    return c.json({ error: String(error) }, 502);
+  }
+});
+
+// Delivery fee quote - PUBLIC
+// ?type=agent&receiverAgentID=123  or  ?type=doorstep&doorstepDestinationID=456
+app.get('/make-server-afd25991/pickup-mtaani/delivery-charge', async (c) => {
+  try {
+    const type = c.req.query('type');
+    let result;
+    if (type === 'agent') {
+      const receiverAgentID = c.req.query('receiverAgentID');
+      if (!receiverAgentID) return c.json({ error: 'receiverAgentID is required' }, 400);
+      result = await pickupMtaani('/delivery-charge/agent-package', {
+        senderAgentID: senderAgentId(),
+        receiverAgentID,
+      });
+    } else if (type === 'doorstep') {
+      const doorstepDestinationID = c.req.query('doorstepDestinationID');
+      if (!doorstepDestinationID) return c.json({ error: 'doorstepDestinationID is required' }, 400);
+      result = await pickupMtaani('/delivery-charge/doorstep-package', {
+        senderAgentID: senderAgentId(),
+        doorstepDestinationID,
+      });
+    } else {
+      return c.json({ error: "type must be 'agent' or 'doorstep'" }, 400);
+    }
+
+    const price = Number(result?.price);
+    if (!Number.isFinite(price)) {
+      return c.json({ error: 'Pickup Mtaani returned no price' }, 502);
+    }
+    return c.json({ price });
+  } catch (error) {
+    console.log('Pickup Mtaani delivery charge error:', error);
+    return c.json({ error: String(error) }, 502);
+  }
+});
+
 // Health check endpoint - PUBLIC
 app.get('/make-server-afd25991/health', (c) => {
   return c.json({ 
