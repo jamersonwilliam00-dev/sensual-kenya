@@ -6,6 +6,7 @@ import { Separator } from './ui/separator';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { RegionSelector } from './RegionSelector';
 import { Badge } from './ui/badge';
+import { PAYMENT } from '../config/payment';
 
 interface CartItem {
   id: string;
@@ -43,7 +44,7 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout }: Cart
 
     const message = `Hi! I'd like to place an order:\n\n${items
       .map(item => `${item.name} x${item.quantity} - KSh ${(item.price * item.quantity).toLocaleString()}`)
-      .join('\n')}\n\nSubtotal: KSh ${subtotal.toLocaleString()}\nDelivery (${deliveryLocation}): KSh ${deliveryCharge.toLocaleString()}\n\nTotal: KSh ${total.toLocaleString()}\n\nPayment by M-Pesa Paybill: 247247, Account Number: 0706525741, Account Name: Paul M`;
+      .join('\n')}\n\nSubtotal: KSh ${subtotal.toLocaleString()}\nDelivery (${deliveryLocation}): KSh ${deliveryCharge.toLocaleString()}\n\nTotal: KSh ${total.toLocaleString()}\n\nPayment by ${PAYMENT.summary}`;
     
     window.open(`https://wa.me/254112327141?text=${encodeURIComponent(message)}`, '_blank');
   };
@@ -150,15 +151,10 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout }: Cart
                   </span>
                 </div>
                 
-                {/* M-Pesa Till Info */}
-                <div className="p-3 bg-primary/10 rounded-lg text-center">
-                Pay to: 
-                <br/>
-                Paybill Number: <span className="text-primary font-semibold">247247</span>
-                <br/>
-                Account Number: <span className="text-primary font-semibold">0706525741</span>
-                <br/>
-                Account Name: <span className="text-primary font-semibold">Eric M</span>
+                {/* M-Pesa payment info */}
+                <div className="p-3 bg-primary/10 rounded-lg text-center text-sm">
+                  <p className="text-muted-foreground">Pay via {PAYMENT.method}</p>
+                  <p className="text-2xl font-semibold tracking-wide text-primary my-1">{PAYMENT.number}</p>
                 </div>
               </CardContent>
               <CardFooter className="flex-col gap-3">
@@ -171,7 +167,7 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout }: Cart
                   Complete Order via WhatsApp
                 </Button>
                 <p className="text-xs text-center text-muted-foreground">
-                  Send us your order details on WhatsApp. M-Pesa Paybill: 247247, Account Number: 0706525741, Account Name: Paul M
+                  Send us your order details on WhatsApp. Pay via {PAYMENT.summary}
                 </p>
               </CardFooter>
             </Card>

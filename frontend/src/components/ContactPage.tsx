@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
+import { PAYMENT } from '../config/payment';
 
 interface ContactPageProps {
   onShowAdminAuth?: () => void;
@@ -425,7 +426,7 @@ export function ContactPage({ onShowAdminAuth }: ContactPageProps) {
                     <div className="space-y-3 text-sm text-muted-foreground">
                       <div className="flex gap-2">
                         <Heart className="h-4 w-4 text-primary flex-shrink-0 mt-0.5 fill-primary" />
-                        <p><strong className="text-foreground">M-Pesa Till:</strong> 8499736</p>
+                        <p><strong className="text-foreground">{PAYMENT.method}:</strong> {PAYMENT.number}</p>
                       </div>
                       <div className="flex gap-2">
                         <Heart className="h-4 w-4 text-primary flex-shrink-0 mt-0.5 fill-primary" />
