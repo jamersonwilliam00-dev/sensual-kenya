@@ -13,6 +13,7 @@ import { Badge } from './ui/badge';
 import { Separator } from './ui/separator';
 import { toast } from 'sonner@2.0.3';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { PAYMENT } from '../config/payment';
 
 interface AdminPanelProps {
   accessToken: string;
@@ -672,8 +673,8 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
                       <Input defaultValue="+254 112 327 141" disabled />
                     </div>
                     <div>
-                      <Label>M-Pesa Till Number</Label>
-                      <Input defaultValue="8499736" disabled />
+                      <Label>{PAYMENT.method}</Label>
+                      <Input defaultValue={PAYMENT.number} disabled />
                     </div>
                     <div>
                       <Label>Business Hours</Label>

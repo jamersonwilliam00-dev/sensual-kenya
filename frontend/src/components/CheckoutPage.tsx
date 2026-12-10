@@ -10,6 +10,7 @@ import { Badge } from './ui/badge';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { RegionSelector } from './RegionSelector';
 import { toast } from 'sonner@2.0.3';
+import { PAYMENT } from '../config/payment';
 
 interface Product {
   id: string;
@@ -75,7 +76,7 @@ export function CheckoutPage({ product, onBack }: CheckoutPageProps) {
 📝 *Additional Notes:*
 ${formData.additionalNotes || 'None'}
 
-💳 *Payment:* M-Pesa Paybill: 247247, Account Number: 0706525741, Account Name: Paul M
+💳 *Payment:* ${PAYMENT.summary}
     `.trim();
 
     const whatsappUrl = `https://wa.me/254112327141?text=${encodeURIComponent(message)}`;
@@ -207,11 +208,7 @@ ${formData.additionalNotes || 'None'}
                     <div>
                       <p className="text-sm mb-1">M-Pesa Payment</p>
                       <p className="text-xs text-muted-foreground">
-                        Pay to Paybill Number: <span className="text-primary font-semibold">247247</span>
-                        <br/>
-                        Account Number: <span className="text-primary font-semibold">0706525741</span>
-                        <br/>
-                        Account Name: <span className="text-primary font-semibold">Eric M</span>
+                        Pay via {PAYMENT.method}: <span className="text-primary font-semibold">{PAYMENT.number}</span>
                       </p>
                     </div>
                   </div>
