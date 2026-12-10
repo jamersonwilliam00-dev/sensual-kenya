@@ -160,10 +160,22 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
       </CardHeader>
       <CardContent className="space-y-4">
         <Tabs value={pickupMtaaniEnabled ? mode : 'nairobi'} onValueChange={setMode}>
-          <TabsList className={`grid w-full grid-cols-2 ${pickupMtaaniEnabled ? '' : 'hidden'}`}>
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="nairobi">Nairobi Rider</TabsTrigger>
-            <TabsTrigger value="pickup-mtaani">Pickup Mtaani</TabsTrigger>
+            <TabsTrigger value="pickup-mtaani" disabled={!pickupMtaaniEnabled} className="gap-1.5">
+              Pickup Mtaani
+              {!pickupMtaaniEnabled && (
+                <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase leading-none tracking-wide text-primary">
+                  Soon
+                </span>
+              )}
+            </TabsTrigger>
           </TabsList>
+          {!pickupMtaaniEnabled && (
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              Countrywide pickup points with Pickup Mtaani are coming soon.
+            </p>
+          )}
 
           <TabsContent value="pickup-mtaani" className="mt-4">
             <PickupMtaaniSelector onSelect={onSelect} selectedRegion={selectedRegion} />
