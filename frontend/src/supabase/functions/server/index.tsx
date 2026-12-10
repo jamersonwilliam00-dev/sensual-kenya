@@ -49,7 +49,8 @@ function publicMediaUrl(path: string) {
 // Turns an old expiring signed link to our media bucket into its permanent public link
 function permanentMediaUrl(url: unknown) {
   if (typeof url !== 'string') return url;
-  const match = url.match(new RegExp(`/storage/v1/object/sign/${MEDIA_BUCKET}/([^?]+)`));
+  // Case-insensitive: some saved links have "/Storage/" typed with a capital S.
+  const match = url.match(new RegExp(`/storage/v1/object/(?:sign|public)/${MEDIA_BUCKET}/([^?]+)`, 'i'));
   return match ? publicMediaUrl(decodeURIComponent(match[1])) : url;
 }
 
