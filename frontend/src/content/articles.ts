@@ -20,6 +20,8 @@ export interface Article {
   video?: string;
   image?: string;
   author?: string;
+  /** References for health and factual claims, listed under the article */
+  sources?: { label: string; url: string }[];
 }
 
 const P = {
@@ -376,6 +378,9 @@ See all our [adult games](go:main-store?category=Adult Games).`,
   },
   {
     id: 'lube-101',
+    sources: [
+      { label: 'CDC: Condom use, an overview', url: 'https://www.cdc.gov/condom-use/index.html' },
+    ],
     title: 'Lube 101: Water, Silicone or Oil?',
     excerpt: 'Lube makes almost everything better. Here is how to choose the right type for your body, your toys and your condoms.',
     category: 'Education',
@@ -396,7 +401,7 @@ This is the best all-round choice and the one we recommend for beginners.
 
 - Lasts much longer and is great in the shower.
 - Safe with latex condoms.
-- **Not recommended with silicone toys**, because it can damage their surface over time.
+- **Check your toy's care instructions first**: many makers advise against silicone lube on silicone toys.
 
 ## Oil-based lube
 
@@ -455,6 +460,12 @@ For couples who are apart, see [long-distance love](article:long-distance-love).
   },
   {
     id: 'sexual-health-checklist',
+    sources: [
+      { label: 'CDC: Condom use, an overview', url: 'https://www.cdc.gov/condom-use/index.html' },
+      { label: 'NHS: Sex activities and risk (sharing sex toys)', url: 'https://www.nhs.uk/content-widgets/live-well/sexual-health/sex-activities-and-risk' },
+      { label: 'UNAIDS (2017): Kenya launches HIV self-testing', url: 'https://www.unaids.org/en/resources/presscentre/featurestories/2017/may/20170505_kenya' },
+      { label: 'NASCOP: Kenya HIV Testing Services manual', url: 'https://www.prepwatch.org/wp-content/uploads/2023/04/Kenya-HTS-Manual.pdf' },
+    ],
     title: 'Your Sexual Health Checklist: Condoms, Testing and Honest Talk',
     excerpt: 'Taking care of your sexual health is part of enjoying it. A simple checklist you can actually follow.',
     category: 'Wellness',
@@ -473,7 +484,7 @@ Use **water-based or silicone-based lube** with latex condoms. Oil-based product
 
 ## 3. Get tested regularly
 
-Regular testing is a normal part of adult life. Many public health facilities in Kenya offer HIV testing free of charge, and clinics can advise on testing for other infections. Going together with a new partner is a great way to build trust.
+Regular testing is a normal part of adult life. HIV testing is offered at public and private health facilities across Kenya, and HIV self-test kits are sold in pharmacies. A positive self-test must be confirmed at a health facility. Clinics can also advise on testing for other infections. Going together with a new partner is a great way to build trust.
 
 ## 4. Share toys safely
 
@@ -485,9 +496,7 @@ Talk with partners about testing, protection and boundaries before things get he
 
 ## 6. Listen to your body
 
-See a doctor if you notice unusual discharge, sores, pain, itching or bleeding. These are common and treatable, and the sooner you go, the better.
-
-> This article is general information, not medical advice. If you have concerns, speak to a doctor or visit a clinic.`,
+See a doctor if you notice unusual discharge, sores, pain, itching or bleeding. These are common and treatable, and the sooner you go, the better.`,
   },
   {
     id: 'toys-for-him',
@@ -573,6 +582,9 @@ Want ready-made cards? Try **Truth or Dare for Couples** and more [adult games](
   },
   {
     id: 'clean-and-store-your-toys',
+    sources: [
+      { label: 'NHS: Sex activities and risk (sharing sex toys)', url: 'https://www.nhs.uk/content-widgets/live-well/sexual-health/sex-activities-and-risk' },
+    ],
     title: 'How to Clean and Store Your Toys the Right Way',
     excerpt: 'Clean toys are safe toys. A simple routine that keeps your collection hygienic and lasting longer.',
     category: 'Wellness',
@@ -661,6 +673,10 @@ Explore our [BDSM kits](go:main-store?category=BDSM KITS).`,
   },
   {
     id: 'kegel-exercises-pelvic-floor',
+    sources: [
+      { label: 'North Tees and Hartlepool NHS: Pelvic floor exercises for women', url: 'https://www.nth.nhs.uk/resources/pelvic-floor-exercises-for-women/' },
+      { label: 'North Tees and Hartlepool NHS: Pelvic floor exercises for men', url: 'https://www.nth.nhs.uk/resources/pelvic-floor-exercises-for-men/' },
+    ],
     title: 'Kegel Exercises: Why Your Pelvic Floor Matters',
     excerpt: 'Strong pelvic floor muscles support bladder control, recovery after childbirth and stronger sensations.',
     category: 'Wellness',
@@ -675,7 +691,7 @@ Strengthening the pelvic floor may help with:
 
 - Bladder control, especially when coughing or laughing.
 - Recovery after pregnancy and childbirth.
-- Stronger, more noticeable sensations during intimacy.
+- Some people also notice stronger sensations during intimacy.
 
 ## Finding the right muscles
 
@@ -696,9 +712,7 @@ Some people use weighted balls or egg-shaped toys to give their muscles somethin
 
 ## When to see a professional
 
-If you have pain, heaviness, or bladder leaks that do not improve, speak to a doctor or a pelvic health physiotherapist.
-
-> This article is general information, not medical advice.`,
+If you have pain, heaviness, or bladder leaks that do not improve, speak to a doctor or a pelvic health physiotherapist.`,
   },
   {
     id: 'lingerie-sizing-online',
@@ -781,6 +795,10 @@ Need an icebreaker? Try [Truth or Dare questions for couples](article:truth-or-d
   },
   {
     id: 'anal-play-basics',
+    sources: [
+      { label: 'Cleveland Clinic: Anal sex safety', url: 'https://health.clevelandclinic.org/anal-sex-safety' },
+      { label: 'NHS: Sex activities and risk (sharing sex toys)', url: 'https://www.nhs.uk/content-widgets/live-well/sexual-health/sex-activities-and-risk' },
+    ],
     title: 'Anal Play Basics: Comfort, Patience and the Right Plug',
     excerpt: 'Curious but cautious? A clear, judgement-free guide to exploring anal play comfortably and safely.',
     category: 'Education',
@@ -821,6 +839,9 @@ Browse [butt plugs](go:main-store?category=Butt Plugs).`,
   },
   {
     id: 'pleasure-and-self-care',
+    sources: [
+      { label: 'Planned Parenthood: Masturbation', url: 'https://www.plannedparenthood.org/learn/sex-pleasure-and-sexual-dysfunction/masturbation' },
+    ],
     title: 'Pleasure Is Self-Care: Why Solo Time Is Healthy',
     excerpt: 'Getting to know your own body is good for your mood, your sleep and your relationships.',
     category: 'Wellness',
@@ -831,10 +852,9 @@ Browse [butt plugs](go:main-store?category=Butt Plugs).`,
 
 ## The benefits
 
-- **Stress relief:** orgasms release feel-good hormones that help you relax.
-- **Better sleep:** many people find it easier to fall asleep afterwards.
+- **Stress relief:** health organisations note that it can help reduce stress.
+- **Relaxation:** some people find it easier to fall asleep afterwards, although research on this is limited.
 - **Body confidence:** knowing what you enjoy makes it easier to tell a partner.
-- **Period comfort:** some people find it eases cramps.
 
 ## Make it a ritual
 
@@ -933,6 +953,9 @@ Explore [dildos](go:main-store?category=Dildos).`,
   },
   {
     id: 'dryness-what-helps',
+    sources: [
+      { label: 'NHS: Vaginal dryness', url: 'https://www.nhs.uk/conditions/vaginal-dryness/' },
+    ],
     title: 'Vaginal Dryness: What Helps and When to See a Doctor',
     excerpt: 'Dryness is common at every age. Here are the usual causes, what helps and when to get checked.',
     category: 'Wellness',
@@ -944,9 +967,9 @@ Explore [dildos](go:main-store?category=Dildos).`,
 ## Common causes
 
 - Hormonal changes, including during breastfeeding and menopause.
-- Some medications, including certain contraceptives and antihistamines.
+- Some medicines, including hormonal contraceptives and antidepressants.
 - Stress, tiredness or not enough time to warm up.
-- Harsh soaps or douching, which disrupt natural balance.
+- Perfumed soaps, washes or douching around the vagina.
 
 ## What can help
 
@@ -962,8 +985,6 @@ Many people use lube every time simply because it feels better. Read our [Lube 1
 ## When to see a doctor
 
 See a doctor if dryness is persistent, painful, causes bleeding, or comes with itching, unusual discharge or a burning feeling. Treatments are available and effective.
-
-> This article is general information, not medical advice.
 
 Shop [lubes](go:main-store?category=Lubes).`,
   },
@@ -1061,6 +1082,9 @@ Now you know the words, browse the [lingerie collection](go:lingerie-store), or 
   },
   {
     id: 'g-spot-guide',
+    sources: [
+      { label: 'Kilchevsky et al. (2012), Is the female G-spot truly a distinct anatomic entity? Journal of Sexual Medicine', url: 'https://pubmed.ncbi.nlm.nih.gov/22240236/' },
+    ],
     title: 'The G-Spot Guide: Myths, Facts and How to Explore',
     excerpt: 'What is the G-spot, does everyone have one and which toys can help you find it?',
     category: 'Education',
@@ -1072,6 +1096,8 @@ Now you know the words, browse the [lingerie collection](go:lingerie-store), or 
 ## What is it?
 
 The G-spot refers to a sensitive area on the front wall of the vagina, a few centimetres inside. Many people describe a slightly different, spongy texture there.
+
+Interestingly, researchers have not found a distinct anatomical structure that is "the G-spot". A 2012 review of the research concluded that the evidence for one is not strong or consistent. Many experts believe the pleasure people feel there comes from the internal parts of the clitoris and surrounding tissue. Either way, if it feels good, it counts.
 
 ## Does everyone have one?
 

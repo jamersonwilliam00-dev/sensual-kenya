@@ -427,6 +427,12 @@ If you're giving a cheeky gift at a wedding, give it privately. Grandmothers hav
   },
   {
     id: 'bedroom-myths-or-facts',
+    sources: [
+      { label: 'Herbenick et al. (2009), Prevalence and characteristics of vibrator use by women in the United States. Journal of Sexual Medicine', url: 'https://pubmed.ncbi.nlm.nih.gov/19453881/' },
+      { label: 'CDC: Condom use, an overview', url: 'https://www.cdc.gov/condom-use/index.html' },
+      { label: 'North Tees and Hartlepool NHS: Pelvic floor exercises for men', url: 'https://www.nth.nhs.uk/resources/pelvic-floor-exercises-for-men/' },
+      { label: 'Kilchevsky et al. (2012), Is the female G-spot truly a distinct anatomic entity? Journal of Sexual Medicine', url: 'https://pubmed.ncbi.nlm.nih.gov/22240236/' },
+    ],
     kind: 'myths',
     author: 'Sensual Kenya Team',
     title: 'Myth or Fact? Bedroom Rumours Your Friends Swear Are True',
@@ -439,7 +445,7 @@ If you're giving a cheeky gift at a wedding, give it privately. Grandmothers hav
 
 ## "Using a vibrator will make you numb."
 
-**Myth.** Some people feel temporary reduced sensation after long, intense use, but it passes. Taking breaks and varying the intensity helps.
+**Myth.** A large national study found vibrator use was rarely linked to side effects. Some people notice brief reduced sensation after long, intense use, which passes. Taking breaks and varying the intensity helps.
 
 ## "Needing lube means something is wrong."
 
@@ -459,7 +465,7 @@ If you're giving a cheeky gift at a wedding, give it privately. Grandmothers hav
 
 ## "Everyone finds the G-spot easily."
 
-**Myth.** Bodies differ, and that's fine. Read [the G-spot guide](article:g-spot-guide).
+**Myth.** Bodies differ, and researchers have not even found a distinct G-spot structure. Many people enjoy stimulation there; others don't, and that's fine. Read [the G-spot guide](article:g-spot-guide).
 
 ## "Talking about sex kills the mood."
 
@@ -467,9 +473,7 @@ If you're giving a cheeky gift at a wedding, give it privately. Grandmothers hav
 
 ## "Pelvic floor exercises are only for women after childbirth."
 
-**Myth.** Everyone has a pelvic floor, and exercising it benefits people of all genders. See [Kegel exercises](article:kegel-exercises-pelvic-floor).
-
-> General information, not medical advice. Speak to a doctor about any health concerns.`,
+**Myth.** Everyone has a pelvic floor, and exercising it benefits people of all genders. See [Kegel exercises](article:kegel-exercises-pelvic-floor).`,
   },
   {
     id: 'auntie-nosy-roommate',

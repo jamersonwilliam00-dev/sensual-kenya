@@ -473,6 +473,30 @@ function ArticleView({
           )}
 
           <ArticleBody content={post.content} onNavigate={onNavigate} onOpenArticle={onOpenArticle} />
+
+          {post.sources && post.sources.length > 0 && (
+            <aside className="mt-10 rounded-2xl border border-border bg-muted/40 p-6">
+              <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sources</h2>
+              <ol className="space-y-2 text-sm">
+                {post.sources.map((source, i) => (
+                  <li key={source.url} className="flex gap-2">
+                    <span className="text-muted-foreground">{i + 1}.</span>
+                    <a
+                      href={source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary"
+                    >
+                      {source.label}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 text-xs text-muted-foreground">
+                This article is general information, not medical advice. Speak to a doctor about any health concerns.
+              </p>
+            </aside>
+          )}
         </article>
 
         {/* Shop this story */}
