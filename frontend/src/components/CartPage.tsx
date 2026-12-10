@@ -7,6 +7,7 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { RegionSelector } from './RegionSelector';
 import { Badge } from './ui/badge';
 import { PAYMENT, STORE } from '../config/payment';
+import { productArt } from '../config/images';
 
 interface CartItem {
   id: string;
@@ -85,6 +86,7 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
                     <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted flex-shrink-0">
                       <ImageWithFallback
                         src={item.image}
+                        fallbackSrc={productArt(item)}
                         alt={item.name}
                         className="object-cover w-full h-full"
                       />

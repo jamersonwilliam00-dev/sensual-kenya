@@ -14,7 +14,7 @@ import { motion } from 'framer-motion';
 import { Button } from './ui/button';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
-import { IMAGES } from '../config/images';
+import { IMAGES, productArt } from '../config/images';
 import { COUPLES_FILTER, isCouplesProduct } from '../lib/couples';
 
 interface CatalogProduct {
@@ -108,6 +108,7 @@ function ProductTile({
       >
         <ImageWithFallback
           src={product.image}
+          fallbackSrc={productArt(product)}
           alt={product.name}
           className="homepage-product-image w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
@@ -251,7 +252,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
       detail: 'A little closer, together',
       image: pickImage([...couplesProducts, ...mainProducts], categoryFallbacks.couples),
       fallback: categoryFallbacks.couples,
-      destination: couplesProducts.length > 0 ? '#couples' : storeLink('main'),
+      destination: '#couples',
       count: couplesProducts.length,
       index: '03'
     },
@@ -495,14 +496,14 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         </div>
       </section>
 
-      {couplesProducts.length > 0 && (
+      {!loading && (
         <section id="couples" className="sk-section sk-couples-section">
           <div className="sk-container">
-            <div className="sk-couples-grid">
+            <div className={`sk-couples-grid ${couplesProducts.length === 0 ? 'sk-couples-solo' : ''}`}>
               <button
                 type="button"
                 className="sk-couples-feature"
-                onClick={() => onNavigate(storeLink('main', COUPLES_FILTER))}
+                onClick={() => onNavigate(couplesProducts.length > 0 ? storeLink('main', COUPLES_FILTER) : storeLink('main'))}
               >
                 <ImageWithFallback
                   src={getProductImage(couplesFeature, categoryFallbacks.couples)}
@@ -514,11 +515,14 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
                   <span className="sk-eyebrow">For the two of you</span>
                   <span className="sk-couples-title">Couples&apos; Collection</span>
                   <span className="sk-couples-text">
-                    Toys and treats designed to be shared — {couplesProducts.length} {couplesProducts.length === 1 ? 'pick' : 'picks'} to explore together.
+                    {couplesProducts.length > 0
+                      ? `Toys and treats designed to be shared — ${couplesProducts.length} ${couplesProducts.length === 1 ? 'pick' : 'picks'} to explore together.`
+                      : 'Toys and treats designed to be shared. Discover something new to explore together.'}
                   </span>
                   <span className="sk-couples-cta">Shop couples <ArrowRight className="h-4 w-4" /></span>
                 </span>
               </button>
+              {couplesProducts.length > 0 && (
               <div className="sk-small-product-grid sk-couples-products">
                 {couplesProducts.slice(0, 4).map((product) => (
                   <ProductTile
@@ -529,6 +533,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
                   />
                 ))}
               </div>
+              )}
             </div>
           </div>
         </section>
@@ -695,6 +700,8 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         .sk-couples-cta { display:inline-flex; align-items:center; gap:8px; width:max-content; margin-top:6px; padding:11px 18px; border-radius:5px; background:#fff; color:var(--sk-pink); font-size:12px; font-weight:700; transition:transform .2s; }
         .sk-couples-feature:hover .sk-couples-cta { transform:translateX(3px); }
         .sk-couples-products { align-content:center; }
+        .sk-couples-solo { grid-template-columns:1fr; }
+        .sk-couples-solo .sk-couples-feature { min-height:380px; }
         .sk-couples-section .homepage-product-name { color:#fff; }
         .sk-couples-section .homepage-product-meta { color:#f3a9c5; }
         .sk-couples-section .homepage-product-price { color:#ffd3e2; }
