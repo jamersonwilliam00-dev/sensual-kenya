@@ -4,6 +4,7 @@ import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { PAYMENT, STORE } from '../config/payment';
+import { IMAGES } from '../config/images';
 
 interface ContactPageProps {
   onShowAdminAuth?: () => void;
@@ -60,7 +61,7 @@ export function ContactPage({ onShowAdminAuth }: ContactPageProps) {
           <div
             className="absolute inset-0 bg-cover bg-center"
             style={{
-              backgroundImage: 'url(https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1200)',
+              backgroundImage: `url(${IMAGES.headers.contact})`,
             }}
           />
           {/* Gradient Overlays */}
@@ -298,7 +299,7 @@ export function ContactPage({ onShowAdminAuth }: ContactPageProps) {
                   <Button 
                     variant="secondary" 
                     onClick={handleWhatsApp}
-                    className="gap-2 px-8 py-6 text-lg shadow-xl"
+                    className="gap-2 px-8 py-6 text-lg shadow-xl bg-white text-pink-600 hover:bg-white/90"
                     size="lg"
                   >
                     <MessageCircle className="h-5 w-5" />
@@ -335,7 +336,7 @@ export function ContactPage({ onShowAdminAuth }: ContactPageProps) {
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid sm:grid-cols-2 gap-6">
               {/* Orders Policy */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}

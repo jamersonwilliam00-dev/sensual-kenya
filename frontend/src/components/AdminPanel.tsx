@@ -247,7 +247,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 3999,
         category: 'Butt Plugs',
         description: 'Premium ruby-studded anal toy for advanced pleasure',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -256,7 +256,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 2900,
         category: 'Vibrators',
         description: 'Rechargeable, Remote Controlled. Discreet pleasure anywhere',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -265,7 +265,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 3800,
         category: 'Vibrators',
         description: 'Curved design for perfect G-spot stimulation',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -274,7 +274,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 6500,
         category: 'Male Toys',
         description: 'Triple action pleasure device for men',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -283,7 +283,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 2999,
         category: 'Vibrators',
         description: 'Finding beauty in unexpected places 🫦',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -292,7 +292,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 4200,
         category: 'Vibrators',
         description: 'Experience pure bliss with rose petal technology 🌹',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -301,7 +301,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 3500,
         category: 'Vibrators',
         description: 'Powerful massage with soothing heat function',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -310,7 +310,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 999,
         category: 'Sexy Lingerie',
         description: 'Feel irresistible in this stunning set',
-        image: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -319,7 +319,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 600,
         category: 'Sexy Sets',
         description: 'Affordable elegance for every occasion',
-        image: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -328,7 +328,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 1600,
         category: 'Sexy Lingerie',
         description: 'Intricate lace design with ultimate comfort',
-        image: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -337,7 +337,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 1800,
         category: 'Sexy Lingerie',
         description: 'Delicate butterfly pattern with stretch comfort',
-        image: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -346,7 +346,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 1500,
         category: 'Fishnet Stockings',
         description: 'Complete fishnet body suit for bold statements',
-        image: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=400',
+        image: '',
         inStock: true
       }
     ];

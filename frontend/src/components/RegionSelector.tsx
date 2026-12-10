@@ -228,7 +228,7 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
         )}
 
         <p className="text-xs text-muted-foreground text-center">
-          Discreet delivery • 1-2 business days within Nairobi
+          Discreet packaging • 1-2 business days within Nairobi • Countrywide at a cost
         </p>
           </TabsContent>
         </Tabs>

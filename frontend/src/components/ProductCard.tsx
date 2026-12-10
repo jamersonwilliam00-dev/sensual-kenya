@@ -1,7 +1,4 @@
-import { ShoppingCart, Heart } from 'lucide-react';
-import { Button } from './ui/button';
-import { Card, CardContent, CardFooter } from './ui/card';
-import { Badge } from './ui/badge';
+import { ShoppingBag, ArrowUpRight } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
 interface Product {
@@ -21,68 +18,55 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onAddToCart, onViewProduct }: ProductCardProps) {
+  const soldOut = product.inStock === false;
+
   return (
-    <Card className="group overflow-hidden hover:shadow-lg transition-shadow">
-      <CardContent className="p-0">
-        <div 
-          className="relative aspect-square overflow-hidden bg-muted cursor-pointer"
+    <article className="group flex h-full flex-col">
+      <button
+        type="button"
+        onClick={() => onViewProduct?.(product.id)}
+        aria-label={`View ${product.name}`}
+        className="relative block aspect-[4/5] w-full overflow-hidden rounded-xl bg-muted ring-1 ring-border transition-shadow duration-300 group-hover:shadow-[0_18px_40px_-18px_rgba(181,46,98,0.55)]"
+      >
+        <ImageWithFallback
+          src={product.image}
+          alt={product.name}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+        />
+        {soldOut && (
+          <span className="absolute left-3 top-3 rounded-full bg-black/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur">
+            Sold out
+          </span>
+        )}
+        <span className="absolute right-3 top-3 flex h-9 w-9 translate-y-1 items-center justify-center rounded-full bg-white/90 text-neutral-900 opacity-0 shadow-md backdrop-blur transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+          <ArrowUpRight className="h-4 w-4" />
+        </span>
+      </button>
+
+      <div className="flex flex-1 flex-col pt-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">{product.category}</p>
+        <button
+          type="button"
           onClick={() => onViewProduct?.(product.id)}
+          className="mt-1 text-left text-sm font-medium leading-snug text-foreground line-clamp-2 hover:text-primary sm:text-[15px]"
         >
-          <ImageWithFallback
-            src={product.image || 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400'}
-            alt={product.name}
-            className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-          />
-          {product.inStock === false && (
-            <Badge variant="destructive" className="absolute top-2 right-2">
-              Out of Stock
-            </Badge>
-          )}
-          <button className="absolute top-2 left-2 p-2 rounded-full bg-white/90 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white">
-            <Heart className="h-4 w-4 text-pink-600" />
+          {product.name}
+        </button>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+          <p className="text-base font-semibold text-foreground">KSh {Number(product.price).toLocaleString()}</p>
+          <button
+            type="button"
+            onClick={() => onAddToCart(product)}
+            disabled={soldOut}
+            aria-label={`Add ${product.name} to cart`}
+            className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ShoppingBag className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{soldOut ? 'Sold out' : 'Add'}</span>
           </button>
         </div>
-        <div 
-          className="p-4 cursor-pointer"
-          onClick={() => onViewProduct?.(product.id)}
-        >
-          <Badge variant="secondary" className="mb-2">
-            {product.category}
-          </Badge>
-          <h3 className="line-clamp-1 mb-1">{product.name}</h3>
-          {product.description && (
-            <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
-              {product.description}
-            </p>
-          )}
-          <p className="text-primary">KSh {product.price.toLocaleString()}</p>
-        </div>
-      </CardContent>
-      <CardFooter className="p-4 pt-0 gap-2">
-        {onViewProduct && (
-          <Button 
-            variant="outline"
-            className="flex-1" 
-            onClick={(e) => {
-              e.stopPropagation();
-              onViewProduct(product.id);
-            }}
-          >
-            View Details
-          </Button>
-        )}
-        <Button 
-          className="flex-1 gap-2" 
-          onClick={(e) => {
-            e.stopPropagation();
-            onAddToCart(product);
-          }}
-          disabled={product.inStock === false}
-        >
-          <ShoppingCart className="h-4 w-4" />
-          {onViewProduct ? 'Add' : 'Add to Cart'}
-        </Button>
-      </CardFooter>
-    </Card>
+      </div>
+    </article>
   );
 }

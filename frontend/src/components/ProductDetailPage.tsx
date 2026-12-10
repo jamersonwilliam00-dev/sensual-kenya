@@ -181,9 +181,9 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
               <div className="flex items-start gap-3">
                 <Truck className="h-5 w-5 text-primary mt-0.5" />
                 <div>
-                  <p className="font-medium">Fast Delivery</p>
+                  <p className="font-medium">Countrywide Delivery</p>
                   <p className="text-sm text-muted-foreground">
-                    1-2 business days within Nairobi
+                    1-2 business days within Nairobi, countrywide at a cost, or free pickup in Nairobi CBD
                   </p>
                 </div>
               </div>

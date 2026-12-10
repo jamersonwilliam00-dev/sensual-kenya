@@ -52,7 +52,10 @@ export default function App() {
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [checkoutProduct, setCheckoutProduct] = useState<any>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(() => {
+    const saved = localStorage.getItem('sensual-kenya-theme');
+    return saved ? saved === 'dark' : true;
+  });
   
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [userData, setUserData] = useState<UserData | null>(null);
@@ -143,11 +146,9 @@ export default function App() {
   }, [cartItems]);
 
   useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    localStorage.setItem('sensual-kenya-theme', isDark ? 'dark' : 'light');
   }, [isDark]);
 
   const handleAddToCart = (product: any) => {
@@ -357,6 +358,7 @@ export default function App() {
             onUpdateQuantity={handleUpdateQuantity}
             onRemove={handleRemoveFromCart}
             onCheckout={handleCheckout}
+            onNavigate={setCurrentSection}
           />
         );
       case 'blog':

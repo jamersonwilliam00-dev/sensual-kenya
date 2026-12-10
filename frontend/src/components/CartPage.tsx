@@ -22,9 +22,10 @@ interface CartPageProps {
   onUpdateQuantity: (id: string, quantity: number) => void;
   onRemove: (id: string) => void;
   onCheckout: (deliveryInfo: { charge: number; location: string; total: number }) => void;
+  onNavigate?: (section: string) => void;
 }
 
-export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout }: CartPageProps) {
+export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavigate }: CartPageProps) {
   const [deliveryCharge, setDeliveryCharge] = useState<number>(0);
   const [deliveryLocation, setDeliveryLocation] = useState<string>('');
 
@@ -53,11 +54,17 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout }: Cart
     return (
       <div className="min-h-screen bg-background">
         <div className="container mx-auto px-4 py-20 text-center">
-          <ShoppingBag className="h-24 w-24 text-muted-foreground mx-auto mb-6" />
-          <h2 className="mb-4">Your cart is empty</h2>
+          <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-primary/10">
+            <ShoppingBag className="h-11 w-11 text-primary" />
+          </div>
+          <h2 className="mb-3">Your cart is empty</h2>
           <p className="text-muted-foreground mb-8">
-            Start shopping to add items to your cart
+            Discover something new for you, or for the two of you.
           </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button size="lg" onClick={() => onNavigate?.('main-store')}>Shop Adult Toys</Button>
+            <Button size="lg" variant="outline" onClick={() => onNavigate?.('lingerie-store')}>Browse Lingerie</Button>
+          </div>
         </div>
       </div>
     );
@@ -77,7 +84,7 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout }: Cart
                   <div className="flex gap-4">
                     <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted flex-shrink-0">
                       <ImageWithFallback
-                        src={item.image || 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=200'}
+                        src={item.image}
                         alt={item.name}
                         className="object-cover w-full h-full"
                       />
