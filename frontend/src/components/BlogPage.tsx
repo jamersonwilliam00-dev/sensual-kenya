@@ -32,11 +32,6 @@ interface BlogPageProps {
 const PAGE_SIZE = 12;
 const LIKES_KEY = 'sensual-kenya-liked-posts';
 
-function setArticleHash(id: string | null) {
-  const url = id ? `${window.location.pathname}#/blog/${id}` : window.location.pathname;
-  window.history.replaceState(null, '', url);
-}
-
 export function BlogPage({ onNavigate, onAddToCart, onViewProduct, initialArticleId }: BlogPageProps) {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [products, setProducts] = useState<ShopProduct[]>([]);
@@ -66,26 +61,17 @@ export function BlogPage({ onNavigate, onAddToCart, onViewProduct, initialArticl
     };
   }, []);
 
+  // The address bar (owned by App) decides which article is open, so refresh,
+  // sharing and the back button all work.
   useEffect(() => {
-    if (initialArticleId) {
-      setSelectedId(initialArticleId);
-      setArticleHash(initialArticleId);
-    }
+    setSelectedId(initialArticleId ?? null);
   }, [initialArticleId]);
 
   const selected = posts.find((post) => post.id === selectedId) ?? null;
 
-  const openArticle = (id: string) => {
-    setSelectedId(id);
-    setArticleHash(id);
-    window.scrollTo({ top: 0 });
-  };
+  const openArticle = (id: string) => onNavigate(`blog?article=${encodeURIComponent(id)}`);
 
-  const closeArticle = () => {
-    setSelectedId(null);
-    setArticleHash(null);
-    window.scrollTo({ top: 0 });
-  };
+  const closeArticle = () => onNavigate('blog');
 
   const toggleLike = (id: string) => {
     const next = new Set(liked);

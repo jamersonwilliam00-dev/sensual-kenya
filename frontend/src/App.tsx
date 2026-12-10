@@ -18,6 +18,7 @@ import { MessageCircle, Heart, Star, Sparkles, Package, Shield } from 'lucide-re
 import { Button } from './components/ui/button';
 import { STORE } from './config/payment';
 import { cartLineId } from './lib/product';
+import { parseHash, hashFor, type Route } from './lib/routes';
 
 interface CartItem {
   id: string;
@@ -45,33 +46,54 @@ interface UserData {
 const SECRET_ADMIN_PATH = import.meta.env.VITE_ADMIN_PATH;
 
 export default function App() {
-  const [currentSection, setSection] = useState('home');
-  const [storeCategory, setStoreCategory] = useState<string | null>(null);
-  // An article opened from a shared link (#/blog/<id>) or from the home page
-  const [blogArticle, setBlogArticle] = useState<string | null>(() => {
-    const match = window.location.hash.match(/^#\/blog\/([\w:-]+)/);
-    return match ? match[1] : null;
-  });
+  // The page shown comes from the address bar, so refresh and shared links keep it.
+  const [initialRoute] = useState(() => parseHash(window.location.hash));
+  const [currentSection, setSection] = useState(initialRoute?.section ?? 'home');
+  const [storeCategory, setStoreCategory] = useState<string | null>(initialRoute?.category ?? null);
+  const [blogArticle, setBlogArticle] = useState<string | null>(initialRoute?.article ?? null);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(initialRoute?.productId ?? null);
 
-  // Sections may carry a filter, e.g. "main-store?category=Couples" or "blog?article=lube-101"
+  const applyRoute = (route: Route) => {
+    setStoreCategory(route.category ?? null);
+    setBlogArticle(route.article ?? null);
+    if (route.productId) setSelectedProductId(route.productId);
+    setSection(route.section);
+  };
+
+  // Sections may carry a filter, e.g. "main-store?category=Couples", "blog?article=lube-101"
+  // or "product-detail?id=abc". Navigating also records the page in the address bar.
   const setCurrentSection = (section: string) => {
     const [name, query] = section.split('?');
     const params = new URLSearchParams(query ?? '');
-    setStoreCategory(params.get('category'));
-    setBlogArticle(params.get('article'));
-    if (name !== 'blog' && window.location.hash.startsWith('#/blog')) {
-      window.history.replaceState(null, '', window.location.pathname);
+    const route: Route = {
+      section: name,
+      category: params.get('category'),
+      article: params.get('article'),
+      productId: params.get('id') ?? (name === 'product-detail' || name === 'checkout' ? selectedProductId : null),
+    };
+    applyRoute(route);
+    if (name !== 'admin-panel') {
+      const hash = hashFor(route);
+      if (hash !== window.location.hash) {
+        window.history.pushState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
+      }
     }
-    setSection(name);
     window.scrollTo({ top: 0 });
   };
 
+  // Back / Forward and links typed into the address bar
   useEffect(() => {
-    if (blogArticle) setSection('blog');
-    // Only on first load: a shared article link opens the blog
+    const onHashChange = () => {
+      const route = parseHash(window.location.hash);
+      if (route) {
+        applyRoute(route);
+        window.scrollTo({ top: 0 });
+      }
+    };
+    window.addEventListener('popstate', onHashChange);
+    return () => window.removeEventListener('popstate', onHashChange);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [checkoutProduct, setCheckoutProduct] = useState<any>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isDark, setIsDark] = useState(() => {
@@ -81,7 +103,15 @@ export default function App() {
   });
   
   const [adminToken, setAdminToken] = useState<string | null>(null);
-  const [userData, setUserData] = useState<UserData | null>(null);
+  // Read synchronously so a refreshed #/account page doesn't bounce to home.
+  const [userData, setUserData] = useState<UserData | null>(() => {
+    try {
+      const stored = localStorage.getItem('sensual-kenya-user');
+      return stored && localStorage.getItem('sensual-kenya-user-token') ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  });
   
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<'user' | 'admin'>('user');
@@ -269,12 +299,12 @@ export default function App() {
 
   const handleViewProduct = (productId: string) => {
     setSelectedProductId(productId);
-    setCurrentSection('product-detail');
+    setCurrentSection(`product-detail?id=${encodeURIComponent(productId)}`);
   };
 
   const handleCheckoutProduct = (product: any) => {
     setCheckoutProduct(product);
-    setCurrentSection('checkout');
+    setCurrentSection(`checkout?id=${encodeURIComponent(product.id)}`);
   };
 
   const handleShowUserAuth = () => {
@@ -313,9 +343,13 @@ export default function App() {
     }
 
     // Product Detail
-    if (currentSection === 'product-detail' && selectedProductId) {
+    // A refreshed checkout has lost its chosen options, so show the product again.
+    const showProduct =
+      currentSection === 'product-detail' || (currentSection === 'checkout' && !checkoutProduct);
+    if (showProduct && selectedProductId) {
       return (
         <ProductDetailPage
+          key={selectedProductId}
           productId={selectedProductId}
           onBack={() => {
             setCurrentSection('home');
