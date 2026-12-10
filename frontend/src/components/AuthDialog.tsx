@@ -15,8 +15,8 @@ interface AuthDialogProps {
   mode?: 'user' | 'admin';
 }
 
-// Secure admin password - only for authorized personnel
-const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PWD;
+// The admin panel signs in to this Supabase account. Its password lives only in Supabase.
+const ADMIN_EMAIL = 'admin@sensualkenya.co.ke';
 
 export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: AuthDialogProps) {
   const [loading, setLoading] = useState(false);
@@ -34,84 +34,23 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
 
     try {
       // Verify the password
-      if (password !== ADMIN_PASSWORD) {
+      // Supabase checks the password; the site itself never holds a copy of it.
+      const { createClient } = await import('../utils/supabase/client');
+      const supabase = createClient();
+
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+        email: ADMIN_EMAIL,
+        password,
+      });
+
+      if (signInError || !signInData.session) {
         toast.error('Invalid admin password');
         setPassword('');
         setLoading(false);
         return;
       }
 
-      // Get or create Supabase admin session
-      const { createClient } = await import('../utils/supabase/client');
-      const { projectId, publicAnonKey } = await import('../utils/supabase/info');
-      const supabase = createClient();
-      
-      let adminToken: string | null = null;
-      
-      // First, try to sign in
-      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email: 'admin@sensualkenya.co.ke',
-        password: password,
-      });
-
-      if (!signInError && signInData.session) {
-        // Successfully signed in
-        adminToken = signInData.session.access_token;
-      } else {
-        // Need to create account - call server signup endpoint
-        try {
-          const signupRes = await fetch(
-            `https://${projectId}.supabase.co/functions/v1/make-server-afd25991/signup`,
-            {
-              method: 'POST',
-              headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${publicAnonKey}`
-              },
-              body: JSON.stringify({
-                email: 'admin@sensualkenya.co.ke',
-                password: password,
-                name: 'Sensual Kenya Admin'
-              })
-            }
-          );
-
-          if (signupRes.ok) {
-            // Account created, now sign in
-            const { data: newSignInData, error: newSignInError } = await supabase.auth.signInWithPassword({
-              email: 'admin@sensualkenya.co.ke',
-              password: password,
-            });
-            
-            if (newSignInError) {
-              console.error('Sign in after signup error:', newSignInError);
-              throw new Error('Account created but sign in failed. Please try logging in again.');
-            }
-            
-            adminToken = newSignInData.session?.access_token || null;
-          } else {
-            // Signup failed - account might already exist, try signing in again
-            const signupError = await signupRes.text();
-            console.log('Signup response:', signupError);
-            
-            // Try one more sign in attempt
-            const { data: retryData, error: retryError } = await supabase.auth.signInWithPassword({
-              email: 'admin@sensualkenya.co.ke',
-              password: password,
-            });
-            
-            if (retryError) {
-              console.error('Retry sign in error:', retryError);
-              throw new Error('Unable to authenticate. Please check your password and try again.');
-            }
-            
-            adminToken = retryData.session?.access_token || null;
-          }
-        } catch (fetchError) {
-          console.error('Network error during signup:', fetchError);
-          throw new Error('Network error. Please check your connection and try again.');
-        }
-      }
+      const adminToken: string | null = signInData.session.access_token;
 
       if (!adminToken) {
         throw new Error('Failed to obtain admin access. Please try again.');
