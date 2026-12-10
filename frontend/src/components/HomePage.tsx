@@ -15,6 +15,7 @@ import { Button } from './ui/button';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { IMAGES } from '../config/images';
+import { COUPLES_FILTER, isCouplesProduct } from '../lib/couples';
 
 interface CatalogProduct {
   id: string;
@@ -27,6 +28,7 @@ interface CatalogProduct {
   store: 'main' | 'lingerie';
   createdAt?: string;
   created_at?: string;
+  forCouples?: boolean;
 }
 
 interface HomePageProps {
@@ -47,7 +49,6 @@ function getProductImage(product: CatalogProduct | undefined, fallback: string) 
   return product?.image || fallback;
 }
 
-const COUPLES_PATTERN = /couple|partner|for two|remote|app[- ]controlled|wearable|c[o0]ck ?ring|vibrating ring|bondage|restraint|game|massage/i;
 const ACCESSORIES_PATTERN = /accessor|lubric|lube|care|clean|massage oil|batter|charger|storage|condom/i;
 
 function productText(product: CatalogProduct) {
@@ -199,7 +200,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
   const available = products.filter((product) => product.inStock !== false);
   const mainProducts = available.filter((product) => product.store === 'main');
   const lingerieProducts = available.filter((product) => product.store === 'lingerie');
-  const couplesProducts = mainProducts.filter((product) => COUPLES_PATTERN.test(productText(product)));
+  const couplesProducts = mainProducts.filter(isCouplesProduct);
   const accessoryProducts = mainProducts.filter((product) => ACCESSORIES_PATTERN.test(productText(product)));
   const trendingProducts = available.slice(0, 10);
   const premiumPicks = [...available]
@@ -208,6 +209,9 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
   const newArrivals = [...available]
     .sort((a, b) => productTimestamp(b) - productTimestamp(a))
     .slice(0, 4);
+  const latestLingerie = [...lingerieProducts].sort((a, b) => productTimestamp(b) - productTimestamp(a));
+  // Full rows of four look tidier than a half-empty row
+  const newLingerie = latestLingerie.slice(0, latestLingerie.length >= 8 ? 8 : latestLingerie.length >= 4 ? 4 : latestLingerie.length);
   const heroProduct = mainProducts.find((product) => product.image) || available.find((product) => product.image);
   const couplesFeature = couplesProducts.find((product) => product.image) || couplesProducts[0];
 
@@ -222,7 +226,6 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
     return fallback;
   };
   const toysOnly = mainProducts.filter((product) => !couplesProducts.includes(product) && !accessoryProducts.includes(product));
-  const couplesCategory = dominantCategory(couplesProducts);
   const accessoriesCategory = dominantCategory(accessoryProducts);
   const categories = [
     {
@@ -407,6 +410,34 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         </div>
       </section>
 
+      {newLingerie.length > 0 && (
+        <section className="sk-section sk-lingerie-section">
+          <div className="sk-container">
+            <div className="sk-section-heading">
+              <div>
+                <p className="sk-eyebrow">Just landed</p>
+                <h2>New in Lingerie</h2>
+              </div>
+              <button type="button" onClick={() => onNavigate('lingerie-store')} className="sk-text-link">
+                Shop all lingerie <ArrowRight className="ml-1 inline h-4 w-4" />
+              </button>
+            </div>
+            <p className="sk-subtext">Fresh lace, satin and sets, made to feel like you.</p>
+            <div className="sk-lingerie-grid">
+              {newLingerie.map((product, index) => (
+                <ProductTile
+                  key={`lingerie-${product.id}`}
+                  product={product}
+                  onAddToCart={onAddToCart}
+                  onViewProduct={onViewProduct}
+                  label={index < 4 ? 'New' : undefined}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="sk-section sk-products-section">
         <div className="sk-container">
           <div className="sk-section-heading">
@@ -471,7 +502,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
               <button
                 type="button"
                 className="sk-couples-feature"
-                onClick={() => onNavigate(storeLink('main', couplesCategory))}
+                onClick={() => onNavigate(storeLink('main', COUPLES_FILTER))}
               >
                 <ImageWithFallback
                   src={getProductImage(couplesFeature, categoryFallbacks.couples)}
@@ -669,6 +700,9 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         .sk-couples-section .homepage-product-price { color:#ffd3e2; }
         .sk-couples-section .homepage-cart-button { border-color:#ffffff40; color:#fff; }
         .sk-home .homepage-product-image { border-radius:4px; }
+        .sk-lingerie-section { background:linear-gradient(180deg,#fff5f8,#fff); }
+        .sk-lingerie-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:26px 18px; }
+        .dark .sk-lingerie-section { background:linear-gradient(180deg,#160d12,#0d0a0c); }
         .sk-trust-section { padding:45px 0; background:linear-gradient(110deg,#fff0f4,#f9e4ec); }
         .sk-trust-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
         .sk-trust-card { padding:22px 18px; border:1px solid #f1dce5; border-radius:9px; background:#ffffffad; text-align:center; }
@@ -719,6 +753,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
           .sk-trust-card p { align-self:start; }
           .sk-featured-grid { grid-template-columns:1fr; gap:34px; }
           .sk-couples-grid { grid-template-columns:1fr; gap:24px; }
+          .sk-lingerie-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 12px; }
           .sk-couples-feature { min-height:300px; }
           .sk-couples-feature-copy { padding:20px; }
           .sk-small-product-grid { gap:20px 12px; }

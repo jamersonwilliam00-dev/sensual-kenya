@@ -8,6 +8,7 @@ import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { IMAGES } from '../config/images';
+import { COUPLES_FILTER, isCouplesCategory, isCouplesProduct } from '../lib/couples';
 
 interface Product {
   id: string;
@@ -17,6 +18,7 @@ interface Product {
   image?: string;
   description?: string;
   inStock?: boolean;
+  forCouples?: boolean;
   store: string;
 }
 
@@ -103,7 +105,13 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
       const productCategories = (productsData.products || [])
         .map((product: Product) => product.category)
         .filter(Boolean);
-      setCategories([...new Set([...loadedCategories, ...productCategories])]);
+      const all = [...new Set<string>([...loadedCategories, ...productCategories])];
+      // Products flagged for couples get a Couples filter even when none uses that category
+      const hasCouplesFilter = all.some(isCouplesCategory);
+      if (!hasCouplesFilter && (productsData.products || []).some(isCouplesProduct)) {
+        all.push(COUPLES_FILTER);
+      }
+      setCategories(all);
     } catch (error) {
       console.error('Error loading store data:', error);
     } finally {
@@ -114,7 +122,11 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
   const allProductsLabel = store === 'main' ? 'All Products for Adult Toys' : 'All Products for Lingerie';
 
   const filteredProducts = products.filter(product => {
-    const matchesCategory = selectedCategory === 'All' || product.category === selectedCategory;
+    const matchesCategory =
+      selectedCategory === 'All' ||
+      product.category === selectedCategory ||
+      // A product can sit in its own category and also be listed for couples
+      (isCouplesCategory(selectedCategory) && isCouplesProduct(product));
     const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          product.description?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
