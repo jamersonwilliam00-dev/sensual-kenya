@@ -1,517 +1,547 @@
-import { useState, useEffect } from 'react';
-import { Calendar, Clock, ArrowRight, Search, Heart, ThumbsUp, MessageCircle, Share2, Sparkles } from 'lucide-react';
-import { motion } from "framer-motion";
-import { Card, CardContent, CardFooter } from './ui/card';
-import { Badge } from './ui/badge';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Calendar, Clock, Heart, Search, Share2, Sparkles, PenLine } from 'lucide-react';
+import { toast } from 'sonner@2.0.3';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { Separator } from './ui/separator';
-import { toast } from 'sonner@2.0.3';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { ProductCard } from './ProductCard';
+import { ArticleBody } from './blog/ArticleBody';
 import { IMAGES } from '../config/images';
-
-interface BlogPost {
-  id: string;
-  title: string;
-  excerpt: string;
-  content: string;
-  category: string;
-  image?: string;
-  createdAt: string;
-  readTime?: number;
-  likes?: number;
-  comments?: number;
-}
+import { videoSource } from '../lib/product';
+import {
+  KIND_LABEL,
+  formatPostDate,
+  loadBlogPosts,
+  loadShopProducts,
+  postCover,
+  storyProducts,
+  type BlogPost,
+  type ShopProduct,
+} from '../lib/blog';
+import { ARTICLE_CATEGORIES } from '../content/articles';
 
 interface BlogPageProps {
   onNavigate: (section: string) => void;
+  onAddToCart?: (product: any) => void;
+  onViewProduct?: (productId: string) => void;
+  /** Article to open first, e.g. from a shared link or the home page */
+  initialArticleId?: string | null;
 }
 
-export function BlogPage({ onNavigate }: BlogPageProps) {
+const PAGE_SIZE = 12;
+const LIKES_KEY = 'sensual-kenya-liked-posts';
+
+function setArticleHash(id: string | null) {
+  const url = id ? `${window.location.pathname}#/blog/${id}` : window.location.pathname;
+  window.history.replaceState(null, '', url);
+}
+
+export function BlogPage({ onNavigate, onAddToCart, onViewProduct, initialArticleId }: BlogPageProps) {
   const [posts, setPosts] = useState<BlogPost[]>([]);
+  const [products, setProducts] = useState<ShopProduct[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPost, setSelectedPost] = useState<BlogPost | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
-
-  const blogCategories = ['All', 'Gossip', 'Education', 'Product Guides', 'Relationship Tips'];
-
-  // Sample blog post
-  const samplePost: BlogPost = {
-    id: 'sample-post-1',
-    title: '5 Ways to Spice Up Your Relationship',
-    excerpt: 'Discover exciting ways to bring back the spark and deepen intimacy with your partner.',
-    content: `# 5 Ways to Spice Up Your Relationship
-
-Relationships are beautiful journeys that require care, attention, and occasional excitement! Whether you've been together for months or years, it's important to keep the flame alive. Here are five proven ways to add that special spark back into your relationship.
-
-## 1. Surprise Them with Thoughtful Gestures 💝
-
-Small surprises can make a big impact! It doesn't have to be expensive - a handwritten note, their favorite treat, or planning a surprise date night shows you're thinking about them.
-
-## 2. Try Something New Together 🎉
-
-Break out of your routine! This could be:
-- Taking a dance class together
-- Trying a new restaurant or cuisine
-- Learning a new hobby as a team
-- Exploring new intimate experiences
-
-## 3. Communicate Your Desires Openly 💬
-
-Honest communication is the foundation of any strong relationship. Don't be shy about expressing your needs, desires, and fantasies. Create a safe space where both partners feel comfortable sharing.
-
-## 4. Invest in Quality Time ⏰
-
-In our busy lives, quality time often gets sacrificed. Make it a priority:
-- Schedule regular date nights
-- Put away phones during meals
-- Plan weekend getaways
-- Create rituals you both enjoy
-
-## 5. Explore Sensual Products Together 🌹
-
-Sometimes a little help can go a long way! Exploring sensual products as a couple can:
-- Open up new conversations
-- Add excitement to intimate moments
-- Help you discover new preferences
-- Strengthen your bond through shared experiences
-
-At Sensual Kenya, we believe that every couple deserves to experience joy, pleasure, and deep connection. Our carefully curated collection of products is designed to enhance your intimate moments while prioritizing safety and quality.
-
-## Final Thoughts
-
-Remember, every relationship is unique. What works for one couple might not work for another, and that's perfectly okay! The key is to keep trying, communicating, and growing together.
-
-💖 **Need help finding the perfect products to enhance your relationship?** Check out our [Adult Toys Collection](/main-store) or our [Lingerie Section](/lingerie-store) for inspiration!
-
----
-
-*Have questions or want to share your own tips? Reach out to us on WhatsApp!*`,
-    category: 'Relationship Tips',
-    image: '',
-    createdAt: new Date('2025-01-10').toISOString(),
-    readTime: 5,
-    likes: 42,
-    comments: 8
-  };
-
-  useEffect(() => {
-    loadPosts();
-    // Load liked posts from localStorage
-    const saved = localStorage.getItem('sensual-kenya-liked-posts');
-    if (saved) {
-      setLikedPosts(new Set(JSON.parse(saved)));
-    }
-  }, []);
-
-  const loadPosts = async () => {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('All');
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [selectedId, setSelectedId] = useState<string | null>(initialArticleId ?? null);
+  const [liked, setLiked] = useState<Set<string>>(() => {
     try {
-      const res = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-afd25991/blog`,
-        {
-          headers: { Authorization: `Bearer ${publicAnonKey}` }
-        }
-      );
-      const data = await res.json();
-      const loadedPosts = data.posts || [];
-      
-      // Add sample post if no posts exist
-      if (loadedPosts.length === 0) {
-        setPosts([samplePost]);
-      } else {
-        // Always include sample post at the beginning
-        setPosts([samplePost, ...loadedPosts]);
-      }
-    } catch (error) {
-      console.error('Error loading blog posts:', error);
-      // Show sample post on error
-      setPosts([samplePost]);
-    } finally {
-      setLoading(false);
+      return new Set(JSON.parse(localStorage.getItem(LIKES_KEY) ?? '[]'));
+    } catch {
+      return new Set();
     }
-  };
-
-  const handleLike = (postId: string) => {
-    const newLikedPosts = new Set(likedPosts);
-    
-    if (likedPosts.has(postId)) {
-      // Unlike
-      newLikedPosts.delete(postId);
-      setPosts(posts.map(p => 
-        p.id === postId 
-          ? { ...p, likes: (p.likes || 0) - 1 }
-          : p
-      ));
-      toast.success('Removed from favorites');
-    } else {
-      // Like
-      newLikedPosts.add(postId);
-      setPosts(posts.map(p => 
-        p.id === postId 
-          ? { ...p, likes: (p.likes || 0) + 1 }
-          : p
-      ));
-      toast.success('Added to favorites! ❤️');
-    }
-    
-    setLikedPosts(newLikedPosts);
-    localStorage.setItem('sensual-kenya-liked-posts', JSON.stringify([...newLikedPosts]));
-  };
-
-  const filteredPosts = posts.filter(post => {
-    const matchesSearch = post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         post.excerpt.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === 'All' || post.category === selectedCategory;
-    return matchesSearch && matchesCategory;
   });
 
-  if (selectedPost) {
-    const isLiked = likedPosts.has(selectedPost.id);
-    
+  useEffect(() => {
+    let active = true;
+    Promise.all([loadBlogPosts(), loadShopProducts()]).then(([loadedPosts, loadedProducts]) => {
+      if (!active) return;
+      setPosts(loadedPosts);
+      setProducts(loadedProducts);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (initialArticleId) {
+      setSelectedId(initialArticleId);
+      setArticleHash(initialArticleId);
+    }
+  }, [initialArticleId]);
+
+  const selected = posts.find((post) => post.id === selectedId) ?? null;
+
+  const openArticle = (id: string) => {
+    setSelectedId(id);
+    setArticleHash(id);
+    window.scrollTo({ top: 0 });
+  };
+
+  const closeArticle = () => {
+    setSelectedId(null);
+    setArticleHash(null);
+    window.scrollTo({ top: 0 });
+  };
+
+  const toggleLike = (id: string) => {
+    const next = new Set(liked);
+    if (next.has(id)) next.delete(id);
+    else {
+      next.add(id);
+      toast.success('Saved to your favourites');
+    }
+    setLiked(next);
+    localStorage.setItem(LIKES_KEY, JSON.stringify([...next]));
+  };
+
+  const share = async (post: BlogPost) => {
+    const url = `${window.location.origin}${window.location.pathname}#/blog/${post.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: post.title, text: post.excerpt, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast.success('Link copied');
+      }
+    } catch {
+      // Sharing was cancelled
+    }
+  };
+
+  const categories = useMemo(() => {
+    const present = new Set(posts.map((post) => post.category));
+    const ordered = ['Gossip & Fun', ...ARTICLE_CATEGORIES].filter((name) => present.has(name));
+    const others = [...present].filter((name) => !ordered.includes(name));
+    return ['All', ...ordered, ...others];
+  }, [posts]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return posts.filter((post) => {
+      const inCategory = category === 'All' || post.category === category;
+      const matches = !q || `${post.title} ${post.excerpt} ${post.category}`.toLowerCase().includes(q);
+      return inCategory && matches;
+    });
+  }, [posts, category, query]);
+
+  if (selected) {
     return (
-      <div className="min-h-screen bg-background">
-        <div className="container mx-auto px-4 py-8 max-w-4xl">
-          <Button
-            variant="ghost"
-            onClick={() => setSelectedPost(null)}
-            className="mb-6"
-          >
-            ← Back to Blog
-          </Button>
-
-          <article>
-            {(
-              <motion.div 
-                className="aspect-video rounded-xl overflow-hidden mb-8 shadow-lg"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                <ImageWithFallback
-                  src={selectedPost.image}
-                  fallbackSrc={IMAGES.blogPost}
-                  alt={selectedPost.title}
-                  className="object-cover w-full h-full"
-                />
-              </motion.div>
-            )}
-
-            <Badge className="mb-4">{selectedPost.category}</Badge>
-            <h1 className="mb-4">{selectedPost.title}</h1>
-
-            <div className="flex items-center justify-between flex-wrap gap-4 mb-8">
-              <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  {new Date(selectedPost.createdAt).toLocaleDateString('en-US', {
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric'
-                  })}
-                </div>
-                {selectedPost.readTime && (
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4" />
-                    {selectedPost.readTime} min read
-                  </div>
-                )}
-              </div>
-
-              {/* Like and Share Buttons */}
-              <div className="flex items-center gap-3">
-                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Button
-                    variant={isLiked ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => handleLike(selectedPost.id)}
-                    className="gap-2"
-                  >
-                    <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} />
-                    {selectedPost.likes || 0}
-                  </Button>
-                </motion.div>
-                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Button variant="outline" size="sm" className="gap-2">
-                    <MessageCircle className="h-4 w-4" />
-                    {selectedPost.comments || 0}
-                  </Button>
-                </motion.div>
-                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => {
-                      navigator.clipboard.writeText(window.location.href);
-                      toast.success('Link copied to clipboard!');
-                    }}
-                  >
-                    <Share2 className="h-4 w-4" />
-                  </Button>
-                </motion.div>
-              </div>
-            </div>
-
-            <Separator className="mb-8" />
-
-            {/* Render markdown-style content */}
-            <div className="prose prose-pink dark:prose-invert max-w-none">
-              {selectedPost.content.split('\n').map((line, i) => {
-                // Headers
-                if (line.startsWith('# ')) {
-                  return <h1 key={i} className="mt-8 mb-4">{line.substring(2)}</h1>;
-                }
-                if (line.startsWith('## ')) {
-                  return <h2 key={i} className="mt-6 mb-3">{line.substring(3)}</h2>;
-                }
-                if (line.startsWith('### ')) {
-                  return <h3 key={i} className="mt-4 mb-2">{line.substring(4)}</h3>;
-                }
-                // List items
-                if (line.startsWith('- ')) {
-                  return <li key={i} className="ml-6">{line.substring(2)}</li>;
-                }
-                // Horizontal rule
-                if (line.trim() === '---') {
-                  return <Separator key={i} className="my-8" />;
-                }
-                // Empty lines
-                if (line.trim() === '') {
-                  return <div key={i} className="h-4" />;
-                }
-                // Regular paragraphs
-                return <p key={i} className="mb-4 leading-relaxed">{line}</p>;
-              })}
-            </div>
-
-            <Separator className="my-12" />
-
-            {/* Call to Action */}
-            <motion.div 
-              className="bg-gradient-to-r from-primary/10 to-pink-500/10 p-8 rounded-xl border-2 border-primary/20"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-            >
-              <h3 className="mb-4 text-center">Ready to Enhance Your Intimate Life?</h3>
-              <p className="text-center text-muted-foreground mb-6">
-                Explore our curated collection of premium products
-              </p>
-              <div className="flex flex-wrap gap-4 justify-center">
-                <Button 
-                  onClick={() => onNavigate('main-store')}
-                  className="gap-2"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  Browse Adult Toys
-                </Button>
-                <Button 
-                  variant="outline"
-                  onClick={() => onNavigate('lingerie-store')}
-                  className="gap-2"
-                >
-                  <Heart className="h-4 w-4" />
-                  Shop Lingerie
-                </Button>
-              </div>
-            </motion.div>
-          </article>
-        </div>
-      </div>
+      <ArticleView
+        post={selected}
+        posts={posts}
+        products={products}
+        liked={liked.has(selected.id)}
+        onLike={() => toggleLike(selected.id)}
+        onShare={() => share(selected)}
+        onBack={closeArticle}
+        onOpenArticle={openArticle}
+        onNavigate={onNavigate}
+        onAddToCart={onAddToCart}
+        onViewProduct={onViewProduct}
+      />
     );
   }
 
+  const showFeatured = category === 'All' && !query.trim() && filtered.length > 0;
+  const featured = showFeatured ? filtered[0] : null;
+  const list = showFeatured ? filtered.slice(1) : filtered;
+
   return (
     <div className="min-h-screen bg-background">
-      {/* Luxurious Header with Background Image */}
-      <div className="relative text-white overflow-hidden">
-        {/* Background Image */}
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{
-            backgroundImage: `url(${IMAGES.headers.blog})`,
-          }}
-        />
-        {/* Gradient Overlays for text readability */}
+      {/* Header */}
+      <div className="relative overflow-hidden text-white">
+        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${IMAGES.headers.blog})` }} />
         <div className="absolute inset-0 bg-gradient-to-br from-black/75 via-pink-900/65 to-purple-900/75" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-        
-        <div className="container mx-auto px-4 py-20 relative z-10 text-center">
-          <h1 
-            className="text-white mb-4 drop-shadow-2xl"
-            style={{
-              textShadow: '0 0 40px rgba(236, 72, 153, 0.5), 0 0 80px rgba(236, 72, 153, 0.3)',
-            }}
-          >
-            Sensual Kenya Blog
-          </h1>
-          <p className="text-white/95 text-xl max-w-3xl mx-auto drop-shadow-lg">
-            Expert advice, product guides, and tips for intimate wellness.
+        <div className="container relative z-10 mx-auto px-4 py-16 text-center sm:py-20">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-pink-200">The Sensual Kenya Journal</p>
+          <h1 className="mb-4 text-white drop-shadow-2xl">Stories, Guides & Gossip</h1>
+          <p className="mx-auto max-w-2xl text-lg text-white/90">
+            Honest advice on pleasure and wellness, couples' ideas, product guides and a little fun.
           </p>
-        </div>
-
-        {/* Bottom Wave Effect */}
-        <div className="absolute bottom-0 left-0 right-0">
-          <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="w-full h-16">
-            <path
-              d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"
-              className="fill-background"
-            />
-          </svg>
+          {!loading && (
+            <p className="mt-5 text-sm text-white/70">{posts.length} articles · New stories every week</p>
+          )}
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8">
-        {/* Search */}
-        <div className="mb-6 max-w-md">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <div className="container mx-auto px-4 py-8 sm:py-10">
+        {/* Filters */}
+        <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+            {categories.map((name) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => {
+                  setCategory(name);
+                  setVisible(PAGE_SIZE);
+                }}
+                className={`shrink-0 rounded-full border px-4 py-2 text-sm transition ${
+                  category === name
+                    ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                    : 'border-border bg-background text-foreground/80 hover:border-primary/50 hover:text-primary'
+                }`}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <div className="relative w-full lg:max-w-xs">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search articles..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setVisible(PAGE_SIZE);
+              }}
               className="pl-10"
             />
           </div>
         </div>
 
-        {/* Category Filter */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          {blogCategories.map((category) => (
-            <Badge
-              key={category}
-              variant={selectedCategory === category ? 'default' : 'outline'}
-              className="cursor-pointer px-4 py-2"
-              onClick={() => setSelectedCategory(category)}
-            >
-              {category}
-            </Badge>
-          ))}
-        </div>
-
-        {/* Posts Grid */}
         {loading ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {[...Array(6)].map((_, i) => (
               <div key={i} className="space-y-3">
-                <Skeleton className="aspect-video w-full" />
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="aspect-[16/10] w-full rounded-2xl" />
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-5 w-full" />
+                <Skeleton className="h-4 w-2/3" />
               </div>
             ))}
           </div>
-        ) : filteredPosts.length === 0 ? (
-          <div className="text-center py-20">
-            <p className="text-muted-foreground mb-4">No blog posts found</p>
-            <p className="text-sm text-muted-foreground">
-              {posts.length === 0
-                ? 'Blog posts coming soon. Stay tuned!'
-                : 'Try a different search query.'
-              }
-            </p>
+        ) : filtered.length === 0 ? (
+          <div className="py-20 text-center">
+            <p className="mb-2 text-lg">No articles found</p>
+            <p className="text-sm text-muted-foreground">Try another search or category.</p>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredPosts.map((post) => {
-              const isLiked = likedPosts.has(post.id);
-              return (
-                <motion.div
+          <>
+            {featured && (
+              <FeaturedCard post={featured} products={products} onOpen={() => openArticle(featured.id)} />
+            )}
+
+            <div className="grid gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+              {list.slice(0, visible).map((post) => (
+                <PostCard
                   key={post.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -5 }}
-                >
-                  <Card className="group hover:shadow-lg transition-shadow h-full flex flex-col">
-                    <CardContent className="p-0 flex-1">
-                      {(
-                        <div 
-                          className="aspect-video overflow-hidden cursor-pointer"
-                          onClick={() => setSelectedPost(post)}
-                        >
-                          <ImageWithFallback
-                            src={post.image}
-                            fallbackSrc={IMAGES.blogPost}
-                            alt={post.title}
-                            className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-                          />
-                        </div>
-                      )}
-                      <div className="p-6 cursor-pointer" onClick={() => setSelectedPost(post)}>
-                        <Badge className="mb-3">{post.category}</Badge>
-                        <h3 className="mb-2 line-clamp-2">{post.title}</h3>
-                        <p className="text-muted-foreground text-sm line-clamp-3 mb-4">
-                          {post.excerpt}
-                        </p>
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          <div className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {new Date(post.createdAt).toLocaleDateString()}
-                          </div>
-                          {post.readTime && (
-                            <div className="flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {post.readTime} min
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </CardContent>
-                    <CardFooter className="px-6 pb-6 pt-0 flex items-center justify-between">
-                      <Button 
-                        variant="ghost" 
-                        className="gap-2 p-0 h-auto"
-                        onClick={() => setSelectedPost(post)}
-                      >
-                        Read More
-                        <ArrowRight className="h-4 w-4" />
-                      </Button>
-                      <div className="flex items-center gap-2">
-                        <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleLike(post.id);
-                            }}
-                            className="gap-1 h-auto p-1"
-                          >
-                            <Heart className={`h-4 w-4 ${isLiked ? 'fill-primary text-primary' : ''}`} />
-                            <span className="text-xs">{post.likes || 0}</span>
-                          </Button>
-                        </motion.div>
-                        <Button variant="ghost" size="sm" className="gap-1 h-auto p-1">
-                          <MessageCircle className="h-4 w-4" />
-                          <span className="text-xs">{post.comments || 0}</span>
-                        </Button>
-                      </div>
-                    </CardFooter>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </div>
+                  post={post}
+                  products={products}
+                  liked={liked.has(post.id)}
+                  onLike={() => toggleLike(post.id)}
+                  onOpen={() => openArticle(post.id)}
+                />
+              ))}
+            </div>
+
+            {list.length > visible && (
+              <div className="mt-12 text-center">
+                <Button variant="outline" size="lg" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
+                  Load more stories ({list.length - visible} more)
+                </Button>
+              </div>
+            )}
+          </>
         )}
 
-        {/* CTA */}
-        {!loading && posts.length > 0 && (
-          <div className="mt-16 text-center bg-gradient-to-r from-pink-50 to-purple-50 dark:from-pink-950/20 dark:to-purple-950/20 rounded-2xl p-12">
-            <h2 className="mb-4">Ready to Shop?</h2>
-            <p className="text-muted-foreground mb-6 max-w-xl mx-auto">
-              Explore our curated collections of premium intimate products
+        {/* Shop CTA */}
+        {!loading && (
+          <div className="mt-16 rounded-3xl bg-gradient-to-r from-pink-50 to-purple-50 p-10 text-center dark:from-pink-950/30 dark:to-purple-950/30 sm:p-12">
+            <h2 className="mb-3">Ready to try something new?</h2>
+            <p className="mx-auto mb-6 max-w-xl text-muted-foreground">
+              Discreet packaging, countrywide delivery and M-Pesa payment.
             </p>
-            <div className="flex gap-4 justify-center flex-wrap">
-              <Button onClick={() => onNavigate('main-store')}>
-                Browse Adult Toys
-              </Button>
-              <Button variant="outline" onClick={() => onNavigate('lingerie-store')}>
-                Browse Lingerie
-              </Button>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button onClick={() => onNavigate('main-store')}>Browse adult toys</Button>
+              <Button variant="outline" onClick={() => onNavigate('lingerie-store')}>Browse lingerie</Button>
             </div>
           </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Meta({ post, compact = false }: { post: BlogPost; compact?: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1.5">
+        <Calendar className="h-3.5 w-3.5" />
+        {formatPostDate(post.createdAt, compact ? 'short' : 'long')}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <Clock className="h-3.5 w-3.5" />
+        {post.readTime} min read
+      </span>
+    </div>
+  );
+}
+
+function CategoryTag({ post }: { post: BlogPost }) {
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">{post.category}</span>
+      {post.kind && (
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          {KIND_LABEL[post.kind]}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function FeaturedCard({ post, products, onOpen }: { post: BlogPost; products: ShopProduct[]; onOpen: () => void }) {
+  const cover = postCover(post, products);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group mb-12 grid w-full overflow-hidden rounded-3xl border border-border bg-card text-left shadow-sm transition hover:shadow-xl md:grid-cols-2"
+    >
+      <div className="relative aspect-[16/10] overflow-hidden bg-muted md:aspect-auto md:min-h-[360px]">
+        <ImageWithFallback
+          src={cover.src}
+          fallbackSrc={cover.fallback}
+          alt={post.title}
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+        />
+        <span className="absolute left-4 top-4 rounded-full bg-primary px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary-foreground shadow">
+          Latest
+        </span>
+      </div>
+      <div className="flex flex-col justify-center gap-4 p-6 sm:p-10">
+        <CategoryTag post={post} />
+        <h2 className="text-2xl leading-tight transition group-hover:text-primary sm:text-3xl">{post.title}</h2>
+        <p className="text-muted-foreground">{post.excerpt}</p>
+        <Meta post={post} />
+        <span className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+          Read the story <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+        </span>
+      </div>
+    </button>
+  );
+}
+
+function PostCard({
+  post,
+  products,
+  liked,
+  onLike,
+  onOpen,
+}: {
+  post: BlogPost;
+  products: ShopProduct[];
+  liked?: boolean;
+  onLike?: () => void;
+  onOpen: () => void;
+}) {
+  const cover = postCover(post, products);
+  return (
+    <article className="group flex flex-col">
+      <button type="button" onClick={onOpen} className="relative block aspect-[16/10] overflow-hidden rounded-2xl bg-muted">
+        <ImageWithFallback
+          src={cover.src}
+          fallbackSrc={cover.fallback}
+          alt={post.title}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+        />
+        {post.video && (
+          <span className="absolute bottom-3 left-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white">▶ Video</span>
+        )}
+      </button>
+      <div className="flex flex-1 flex-col pt-4">
+        <div className="mb-2 flex items-start justify-between gap-3">
+          <CategoryTag post={post} />
+          {onLike && (
+          <button
+            type="button"
+            onClick={onLike}
+            aria-label={liked ? 'Remove from favourites' : 'Save to favourites'}
+            className="-mr-1 -mt-1 rounded-full p-1.5 text-muted-foreground transition hover:text-primary"
+          >
+            <Heart className={`h-4 w-4 ${liked ? 'fill-primary text-primary' : ''}`} />
+          </button>
+          )}
+        </div>
+        <button type="button" onClick={onOpen} className="text-left">
+          <h3 className="mb-2 text-lg leading-snug transition group-hover:text-primary">{post.title}</h3>
+          <p className="mb-4 line-clamp-2 text-sm text-muted-foreground">{post.excerpt}</p>
+        </button>
+        <div className="mt-auto">
+          <Meta post={post} compact />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ArticleView({
+  post,
+  posts,
+  products,
+  liked,
+  onLike,
+  onShare,
+  onBack,
+  onOpenArticle,
+  onNavigate,
+  onAddToCart,
+  onViewProduct,
+}: {
+  post: BlogPost;
+  posts: BlogPost[];
+  products: ShopProduct[];
+  liked: boolean;
+  onLike: () => void;
+  onShare: () => void;
+  onBack: () => void;
+  onOpenArticle: (id: string) => void;
+  onNavigate: (section: string) => void;
+  onAddToCart?: (product: any) => void;
+  onViewProduct?: (productId: string) => void;
+}) {
+  const cover = postCover(post, products);
+  const video = videoSource(post.video);
+  const shop = storyProducts(post, products, 4);
+  const more = [
+    ...posts.filter((other) => other.id !== post.id && other.category === post.category),
+    ...posts.filter((other) => other.id !== post.id && other.category !== post.category),
+  ].slice(0, 3);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 py-6 sm:py-8">
+        <Button variant="ghost" onClick={onBack} className="mb-6 -ml-2">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          All stories
+        </Button>
+
+        <article className="mx-auto max-w-3xl">
+          <header className="mb-8">
+            <div className="mb-4">
+              <CategoryTag post={post} />
+            </div>
+            <h1 className="mb-5 text-3xl leading-tight sm:text-[2.6rem]">{post.title}</h1>
+            <p className="mb-6 text-lg text-muted-foreground">{post.excerpt}</p>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-y border-border py-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <PenLine className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium">{post.author ?? 'Sensual Kenya Team'}</p>
+                  <Meta post={post} />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant={liked ? 'default' : 'outline'} size="sm" onClick={onLike} className="gap-2">
+                  <Heart className={`h-4 w-4 ${liked ? 'fill-current' : ''}`} />
+                  {liked ? 'Saved' : 'Save'}
+                </Button>
+                <Button variant="outline" size="sm" onClick={onShare} className="gap-2">
+                  <Share2 className="h-4 w-4" />
+                  Share
+                </Button>
+              </div>
+            </div>
+          </header>
+
+          {video ? (
+            <div className="mb-10 aspect-video overflow-hidden rounded-2xl bg-black shadow-lg">
+              {video.kind === 'embed' ? (
+                <iframe
+                  src={video.src}
+                  title={post.title}
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <video src={video.src} controls playsInline className="h-full w-full" />
+              )}
+            </div>
+          ) : (
+            <div className="mb-10 aspect-[16/9] overflow-hidden rounded-2xl bg-muted shadow-lg">
+              <ImageWithFallback src={cover.src} fallbackSrc={cover.fallback} alt={post.title} className="h-full w-full object-cover" />
+            </div>
+          )}
+
+          <ArticleBody content={post.content} onNavigate={onNavigate} onOpenArticle={onOpenArticle} />
+
+          {post.sources && post.sources.length > 0 && (
+            <aside className="mt-10 rounded-2xl border border-border bg-muted/40 p-6">
+              <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sources</h2>
+              <ol className="space-y-2 text-sm">
+                {post.sources.map((source, i) => (
+                  <li key={source.url} className="flex gap-2">
+                    <span className="text-muted-foreground">{i + 1}.</span>
+                    <a
+                      href={source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary"
+                    >
+                      {source.label}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 text-xs text-muted-foreground">
+                This article is general information, not medical advice. Speak to a doctor about any health concerns.
+              </p>
+            </aside>
+          )}
+        </article>
+
+        {/* Shop this story */}
+        {shop.length > 0 && (
+          <section className="mx-auto mt-16 max-w-5xl">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <div>
+                <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Shop this story</p>
+                <h2 className="text-2xl">Products mentioned</h2>
+              </div>
+              <Button variant="ghost" onClick={() => onNavigate('main-store')} className="hidden gap-2 sm:inline-flex">
+                Shop all <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
+              {shop.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onAddToCart={(item) => onAddToCart?.(item)}
+                  onViewProduct={onViewProduct}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* More stories */}
+        {more.length > 0 && (
+          <section className="mx-auto mt-16 max-w-5xl border-t border-border pt-12">
+            <div className="mb-6 flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-primary" />
+              <h2 className="text-2xl">More stories</h2>
+            </div>
+            <div className="grid gap-8 md:grid-cols-3">
+              {more.map((other) => (
+                <PostCard
+                  key={other.id}
+                  post={other}
+                  products={products}
+                  onOpen={() => onOpenArticle(other.id)}
+                />
+              ))}
+            </div>
+          </section>
         )}
       </div>
     </div>

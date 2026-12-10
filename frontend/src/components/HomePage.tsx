@@ -16,6 +16,7 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { IMAGES, productArt } from '../config/images';
 import { COUPLES_FILTER, isCouplesProduct } from '../lib/couples';
+import { formatPostDate, loadBlogPosts, postCover, type BlogPost, type ShopProduct } from '../lib/blog';
 
 interface CatalogProduct {
   id: string;
@@ -172,6 +173,15 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const trendingRef = useRef<HTMLDivElement>(null);
+  const [stories, setStories] = useState<BlogPost[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    loadBlogPosts().then((posts) => active && setStories(posts));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -604,12 +614,50 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         </div>
       </section>
 
-      <section className="sk-blog-section">
-        <div className="sk-container sk-blog-content">
-          <p className="sk-eyebrow">A little knowledge goes a long way</p>
-          <h2>Discover Our Blog</h2>
-          <p>Explore articles, guides and information about intimate wellness.</p>
-          <Button onClick={() => onNavigate('blog')} className="sk-button sk-button-primary">Read the blog <ArrowRight className="ml-2 h-4 w-4" /></Button>
+      <section className="sk-section">
+        <div className="sk-container">
+          <div className="sk-section-heading">
+            <div>
+              <p className="sk-eyebrow">A little knowledge goes a long way</p>
+              <h2>Latest From the Journal</h2>
+            </div>
+            <button type="button" onClick={() => onNavigate('blog')} className="sk-text-link">
+              All {stories.length > 0 ? `${stories.length} ` : ''}stories <ArrowRight className="ml-1 inline h-4 w-4" />
+            </button>
+          </div>
+          <p className="sk-subtext">Guides, couples&apos; ideas, product tips and a little gossip.</p>
+          <div className="mt-8 grid gap-8 md:grid-cols-3">
+            {stories.slice(0, 3).map((story) => {
+              const cover = postCover(story, products as ShopProduct[]);
+              return (
+                <button
+                  key={story.id}
+                  type="button"
+                  onClick={() => onNavigate(`blog?article=${encodeURIComponent(story.id)}`)}
+                  className="group text-left"
+                >
+                  <span className="mb-4 block aspect-[16/10] overflow-hidden rounded-2xl bg-muted">
+                    <ImageWithFallback
+                      src={cover.src}
+                      fallbackSrc={cover.fallback}
+                      alt={story.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  </span>
+                  <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                    {story.category}
+                  </span>
+                  <span className="homepage-product-name mb-2 block text-lg font-medium leading-snug transition group-hover:text-primary">
+                    {story.title}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {formatPostDate(story.createdAt, 'short')} · {story.readTime} min read
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 

@@ -47,15 +47,30 @@ const SECRET_ADMIN_PATH = import.meta.env.VITE_ADMIN_PATH;
 export default function App() {
   const [currentSection, setSection] = useState('home');
   const [storeCategory, setStoreCategory] = useState<string | null>(null);
+  // An article opened from a shared link (#/blog/<id>) or from the home page
+  const [blogArticle, setBlogArticle] = useState<string | null>(() => {
+    const match = window.location.hash.match(/^#\/blog\/([\w:-]+)/);
+    return match ? match[1] : null;
+  });
 
-  // Sections may carry a store filter, e.g. "main-store?category=Couples"
+  // Sections may carry a filter, e.g. "main-store?category=Couples" or "blog?article=lube-101"
   const setCurrentSection = (section: string) => {
     const [name, query] = section.split('?');
-    const category = new URLSearchParams(query ?? '').get('category');
-    setStoreCategory(category);
+    const params = new URLSearchParams(query ?? '');
+    setStoreCategory(params.get('category'));
+    setBlogArticle(params.get('article'));
+    if (name !== 'blog' && window.location.hash.startsWith('#/blog')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
     setSection(name);
     window.scrollTo({ top: 0 });
   };
+
+  useEffect(() => {
+    if (blogArticle) setSection('blog');
+    // Only on first load: a shared article link opens the blog
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [checkoutProduct, setCheckoutProduct] = useState<any>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -371,7 +386,14 @@ export default function App() {
           />
         );
       case 'blog':
-        return <BlogPage onNavigate={setCurrentSection} />;
+        return (
+          <BlogPage
+            onNavigate={setCurrentSection}
+            onAddToCart={handleAddToCart}
+            onViewProduct={handleViewProduct}
+            initialArticleId={blogArticle}
+          />
+        );
       case 'contact':
         // 🔒 Removed onShowAdminAuth prop - admin button hidden
         return <ContactPage />;
