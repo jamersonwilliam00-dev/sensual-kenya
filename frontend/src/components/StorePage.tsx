@@ -25,6 +25,7 @@ interface StorePageProps {
   onAddToCart: (product: Product) => void;
   onViewProduct?: (productId: string) => void;
   onNavigate?: (section: string) => void;
+  initialCategory?: string;
 }
 
 // Floating particles effect
@@ -62,10 +63,10 @@ function FloatingParticles() {
   );
 }
 
-export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate }: StorePageProps) {
+export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate, initialCategory }: StorePageProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'All');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [isVisible, setIsVisible] = useState(false);
@@ -96,7 +97,12 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
         }
       );
       const categoriesData = await categoriesRes.json();
-      setCategories(categoriesData.categories || []);
+      const loadedCategories: string[] = categoriesData.categories || [];
+      // Product categories missing from the saved list still deserve a filter button
+      const productCategories = (productsData.products || [])
+        .map((product: Product) => product.category)
+        .filter(Boolean);
+      setCategories([...new Set([...loadedCategories, ...productCategories])]);
     } catch (error) {
       console.error('Error loading store data:', error);
     } finally {
