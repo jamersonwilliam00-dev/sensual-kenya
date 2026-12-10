@@ -9,6 +9,7 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { toast } from 'sonner@2.0.3';
 import { STORE } from '../config/payment';
+import { productArt } from '../config/images';
 
 interface Product {
   id: string;
@@ -125,6 +126,7 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
           <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
             <ImageWithFallback
               src={product.image}
+              fallbackSrc={productArt(product)}
               alt={product.name}
               className="w-full h-full object-cover"
             />
@@ -393,6 +395,7 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
                     <div className="aspect-square overflow-hidden rounded-t-lg">
                       <ImageWithFallback
                         src={related.image}
+                        fallbackSrc={productArt(related)}
                         alt={related.name}
                         className="w-full h-full object-cover hover:scale-105 transition-transform"
                       />

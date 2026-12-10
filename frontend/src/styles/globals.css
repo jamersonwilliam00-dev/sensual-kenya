@@ -373,6 +373,6 @@ html {
 }
 
 /* The bright "photo coming soon" placeholder is softened so it does not glare in dark mode */
-.dark img[data-fallback="true"] {
+.dark img[data-fallback="true"][src*="product-placeholder"] {
   filter: brightness(0.72) saturate(1.1);
 }

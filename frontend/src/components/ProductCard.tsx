@@ -1,5 +1,6 @@
 import { ShoppingBag, ArrowUpRight } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import { productArt } from '../config/images';
 
 interface Product {
   id: string;
@@ -30,6 +31,7 @@ export function ProductCard({ product, onAddToCart, onViewProduct }: ProductCard
       >
         <ImageWithFallback
           src={product.image}
+          fallbackSrc={productArt(product)}
           alt={product.name}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"

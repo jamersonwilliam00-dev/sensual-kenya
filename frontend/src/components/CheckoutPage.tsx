@@ -11,6 +11,7 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { RegionSelector } from './RegionSelector';
 import { toast } from 'sonner@2.0.3';
 import { PAYMENT } from '../config/payment';
+import { productArt } from '../config/images';
 
 interface Product {
   id: string;
@@ -153,6 +154,7 @@ ${formData.additionalNotes || 'None'}
                   <div className="w-24 h-24 rounded-lg overflow-hidden flex-shrink-0">
                     <ImageWithFallback
                       src={product.image}
+                      fallbackSrc={productArt(product)}
                       alt={product.name}
                       className="w-full h-full object-cover"
                     />
