@@ -19,6 +19,7 @@ interface Product {
   price: number;
   image?: string;
   category: string;
+  color?: string;
 }
 
 interface CheckoutPageProps {
@@ -63,7 +64,7 @@ export function CheckoutPage({ product, onBack }: CheckoutPageProps) {
     const message = `
 🛍️ *New Order from Sensual Kenya*
 
-📦 *Product:* ${product.name}
+📦 *Product:* ${product.name}${product.color ? `\n🎨 *Colour:* ${product.color}` : ''}
 💰 *Price:* KSh ${product.price.toLocaleString()}
 🚚 *Delivery Fee:* KSh ${deliveryFee === 0 ? 'FREE' : deliveryFee?.toLocaleString()}
 💳 *Total:* KSh ${total?.toLocaleString()}
@@ -164,6 +165,9 @@ ${formData.additionalNotes || 'None'}
                       {product.category}
                     </Badge>
                     <h4 className="mb-1 line-clamp-2">{product.name}</h4>
+                    {product.color && (
+                      <p className="mb-1 text-sm text-muted-foreground">Colour: {product.color}</p>
+                    )}
                     <p className="text-primary">
                       KSh {product.price.toLocaleString()}
                     </p>

@@ -29,6 +29,7 @@ interface CatalogProduct {
   createdAt?: string;
   created_at?: string;
   forCouples?: boolean;
+  colors?: { name: string; hex: string }[];
 }
 
 interface HomePageProps {
@@ -98,6 +99,7 @@ function ProductTile({
   onViewProduct?: (productId: string) => void;
   label?: string;
 }) {
+  const hasColours = (product.colors?.length ?? 0) > 0;
   return (
     <article className="group min-w-0">
       <button
@@ -139,12 +141,24 @@ function ProductTile({
             {product.name}
           </h3>
           <p className="homepage-product-price mt-1.5 text-sm font-semibold">{formatPrice(product.price)}</p>
+          {hasColours && (
+            <span className="mt-2 flex gap-1.5">
+              {product.colors!.slice(0, 5).map((color) => (
+                <span
+                  key={color.name}
+                  title={color.name}
+                  className="h-3 w-3 rounded-full border border-black/10"
+                  style={{ backgroundColor: color.hex }}
+                />
+              ))}
+            </span>
+          )}
         </button>
         <button
           type="button"
-          aria-label={`Add ${product.name} to cart`}
+          aria-label={hasColours ? `Choose a colour for ${product.name}` : `Add ${product.name} to cart`}
           disabled={product.inStock === false}
-          onClick={() => onAddToCart?.(product)}
+          onClick={() => (hasColours ? onViewProduct?.(product.id) : onAddToCart?.(product))}
           className="homepage-cart-button mt-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[#e8dadd] text-[#2a2022] transition hover:border-[#d8476d] hover:bg-[#d8476d] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ShoppingBag className="h-4 w-4" />

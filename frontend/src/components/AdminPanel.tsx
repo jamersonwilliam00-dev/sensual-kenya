@@ -11,7 +11,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Badge } from './ui/badge';
 import { Separator } from './ui/separator';
-import { Switch } from './ui/switch';
+import { ProductForm } from './admin/ProductForm';
+import { uploadMedia } from './admin/uploadMedia';
+import { productImages } from '../lib/product';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner@2.0.3';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
@@ -490,6 +492,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
                       product={editingProduct}
                       onSave={saveProduct}
                       loading={loading}
+                      accessToken={accessToken}
                     />
                   </DialogContent>
                 </Dialog>
@@ -641,6 +644,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
                     post={editingPost}
                     onSave={saveBlogPost}
                     loading={loading}
+                    accessToken={accessToken}
                   />
                 </DialogContent>
               </Dialog>
@@ -777,179 +781,23 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
   );
 }
 
-function ProductForm({ product, onSave, loading }: any) {
-  const [formData, setFormData] = useState(product || {});
+function BlogPostForm({ post, onSave, loading, accessToken }: any) {
+  const [formData, setFormData] = useState(post || {});
   const [uploading, setUploading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave(formData);
-  };
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleImageUpload = async (file?: File) => {
     if (!file) return;
-
     setUploading(true);
     try {
-      const formDataObj = new FormData();
-      formDataObj.append('file', file);
-
-      const { projectId, publicAnonKey } = await import('../utils/supabase/info');
-      const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-afd25991/upload-image`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${publicAnonKey}`
-          },
-          body: formDataObj
-        }
-      );
-
-      const data = await response.json();
-      if (data.url) {
-        setFormData({ ...formData, image: data.url });
-        toast.success('Image uploaded successfully!');
-      } else {
-        throw new Error(data.error || 'Upload failed');
-      }
-    } catch (error: any) {
-      console.error('Upload error:', error);
-      toast.error('Failed to upload image');
+      const url = await uploadMedia(file, accessToken, 'blog');
+      setFormData((prev: any) => ({ ...prev, image: url }));
+      toast.success('Image uploaded');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Upload failed');
     } finally {
       setUploading(false);
     }
   };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <Label>Store</Label>
-        <Select
-          value={formData.store || 'main'}
-          onValueChange={(value) => setFormData({ ...formData, store: value })}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="main">Main Store (Adult Toys)</SelectItem>
-            <SelectItem value="lingerie">Lingerie Store</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <div>
-        <Label>Product Name</Label>
-        <Input
-          value={formData.name || ''}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          required
-        />
-      </div>
-      <div>
-        <Label>Category</Label>
-        <Input
-          value={formData.category || ''}
-          onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-          required
-        />
-      </div>
-      <div>
-        <Label>Price (KSh)</Label>
-        <Input
-          type="number"
-          value={formData.price || ''}
-          onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
-          required
-        />
-      </div>
-      <div>
-        <Label>Description</Label>
-        <Textarea
-          value={formData.description || ''}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          rows={3}
-        />
-      </div>
-      <div className="space-y-3 rounded-lg border p-3">
-        <label className="flex items-center justify-between gap-4">
-          <span>
-            <span className="block text-sm font-medium">Also show in Couples&apos; Collection</span>
-            <span className="block text-xs text-muted-foreground">
-              Lists this product under Couples on the home page and store, as well as its own category.
-            </span>
-          </span>
-          <Switch
-            checked={!!formData.forCouples}
-            onCheckedChange={(checked) => setFormData({ ...formData, forCouples: checked })}
-          />
-        </label>
-        <label className="flex items-center justify-between gap-4">
-          <span>
-            <span className="block text-sm font-medium">In stock</span>
-            <span className="block text-xs text-muted-foreground">Turn off to show the product as sold out.</span>
-          </span>
-          <Switch
-            checked={formData.inStock !== false}
-            onCheckedChange={(checked) => setFormData({ ...formData, inStock: checked })}
-          />
-        </label>
-      </div>
-      <div className="space-y-3">
-        <Label>Product Image</Label>
-        
-        {/* Image Preview */}
-        {formData.image && (
-          <div className="relative aspect-square w-32 rounded-lg overflow-hidden border">
-            <img 
-              src={formData.image} 
-              alt="Preview" 
-              className="w-full h-full object-cover"
-            />
-          </div>
-        )}
-        
-        {/* Upload from Device */}
-        <div>
-          <Label htmlFor="image-upload" className="text-sm text-muted-foreground">
-            Upload from Device (Gallery or Camera)
-          </Label>
-          <Input
-            id="image-upload"
-            type="file"
-            accept="image/*"
-            onChange={handleImageUpload}
-            disabled={uploading}
-            className="cursor-pointer"
-          />
-          {uploading && (
-            <p className="text-sm text-muted-foreground mt-1">Uploading...</p>
-          )}
-        </div>
-
-        {/* Or paste URL */}
-        <div>
-          <Label htmlFor="image-url" className="text-sm text-muted-foreground">
-            Or paste image URL
-          </Label>
-          <Input
-            id="image-url"
-            value={formData.image || ''}
-            onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-            placeholder="https://..."
-          />
-        </div>
-      </div>
-      <Button type="submit" disabled={loading || uploading} className="w-full">
-        {loading ? 'Saving...' : 'Save Product'}
-      </Button>
-    </form>
-  );
-}
-
-function BlogPostForm({ post, onSave, loading }: any) {
-  const [formData, setFormData] = useState(post || {});
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -993,12 +841,23 @@ function BlogPostForm({ post, onSave, loading }: any) {
           required
         />
       </div>
-      <div>
-        <Label>Featured Image URL</Label>
+      <div className="space-y-2">
+        <Label>Featured Image</Label>
+        {formData.image && (
+          <img src={formData.image} alt="Featured" className="aspect-video w-full max-w-xs rounded-lg border object-cover" />
+        )}
+        <Input
+          type="file"
+          accept="image/*"
+          disabled={uploading}
+          onChange={(e) => handleImageUpload(e.target.files?.[0])}
+          className="cursor-pointer"
+        />
+        {uploading && <p className="text-sm text-muted-foreground">Uploading…</p>}
         <Input
           value={formData.image || ''}
           onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-          placeholder="https://..."
+          placeholder="Or paste an image link (https://...)"
         />
       </div>
       <div>
@@ -1010,7 +869,7 @@ function BlogPostForm({ post, onSave, loading }: any) {
           placeholder="5"
         />
       </div>
-      <Button type="submit" disabled={loading} className="w-full">
+      <Button type="submit" disabled={loading || uploading} className="w-full">
         {loading ? 'Saving...' : 'Save Post'}
       </Button>
     </form>

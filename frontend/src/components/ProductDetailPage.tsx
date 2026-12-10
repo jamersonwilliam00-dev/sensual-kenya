@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Check, ChevronLeft, ChevronRight, PlayCircle } from 'lucide-react';
 import { ArrowLeft, ShoppingCart, Package, Shield, Truck, CreditCard, Mail, Phone, MapPin, MessageCircle, Sparkles } from 'lucide-react';
 import { motion } from "framer-motion";
 import { Button } from './ui/button';
@@ -10,6 +11,7 @@ import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { toast } from 'sonner@2.0.3';
 import { STORE } from '../config/payment';
 import { productArt } from '../config/images';
+import { productImages, productColors, videoSource, type ProductColor } from '../lib/product';
 
 interface Product {
   id: string;
@@ -20,6 +22,10 @@ interface Product {
   description?: string;
   inStock?: boolean;
   store: string;
+  images?: string[];
+  video?: string;
+  colors?: ProductColor[];
+  color?: string;
 }
 
 interface ProductDetailPageProps {
@@ -33,13 +39,24 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [currentId, setCurrentId] = useState(productId);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [showVideo, setShowVideo] = useState(false);
+  const [selectedColor, setSelectedColor] = useState<ProductColor | null>(null);
 
   useEffect(() => {
-    loadProduct();
+    setCurrentId(productId);
   }, [productId]);
 
-  const loadProduct = async () => {
+  useEffect(() => {
+    loadProduct(currentId);
+  }, [currentId]);
+
+  const loadProduct = async (productId: string) => {
     setLoading(true);
+    setActiveIndex(0);
+    setShowVideo(false);
+    setSelectedColor(null);
     try {
       // Fetch the specific product
       const response = await fetch(
@@ -107,6 +124,43 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
     );
   }
 
+  const images = productImages(product);
+  const colors = productColors(product);
+  const video = videoSource(product.video);
+  const soldOut = product.inStock === false;
+  const mainImage = images[activeIndex] ?? images[0];
+
+  const pickColor = (color: ProductColor) => {
+    setSelectedColor(color);
+    if (color.image) {
+      const index = images.indexOf(color.image);
+      if (index >= 0) {
+        setActiveIndex(index);
+        setShowVideo(false);
+      }
+    }
+  };
+
+  // The item that goes to the cart or checkout: the picked colour and its photo.
+  const chosenProduct = (): Product | null => {
+    if (colors.length > 0 && !selectedColor) {
+      toast.error('Please choose a colour first');
+      return null;
+    }
+    if (!selectedColor) return product;
+    return {
+      ...product,
+      color: selectedColor.name,
+      image: selectedColor.image || product.image,
+    };
+  };
+
+  const step = (delta: number) => {
+    if (images.length < 2) return;
+    setShowVideo(false);
+    setActiveIndex((index) => (index + delta + images.length) % images.length);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
@@ -122,18 +176,91 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
 
         {/* Product Detail */}
         <div className="grid md:grid-cols-2 gap-8 mb-12">
-          {/* Image */}
-          <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
-            <ImageWithFallback
-              src={product.image}
-              fallbackSrc={productArt(product)}
-              alt={product.name}
-              className="w-full h-full object-cover"
-            />
-            {!product.inStock && (
-              <Badge className="absolute top-4 right-4" variant="destructive">
-                Out of Stock
-              </Badge>
+          {/* Gallery */}
+          <div className="space-y-3">
+            <div className="group relative aspect-square overflow-hidden rounded-2xl bg-muted">
+              {showVideo && video ? (
+                video.kind === 'embed' ? (
+                  <iframe
+                    src={video.src}
+                    title={`${product.name} video`}
+                    className="h-full w-full"
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <video src={video.src} controls autoPlay playsInline className="h-full w-full bg-black object-contain" />
+                )
+              ) : (
+                <ImageWithFallback
+                  src={mainImage}
+                  fallbackSrc={productArt(product)}
+                  alt={selectedColor ? `${product.name} in ${selectedColor.name}` : product.name}
+                  className="w-full h-full object-cover"
+                />
+              )}
+              {soldOut && (
+                <Badge className="absolute top-4 right-4" variant="destructive">
+                  Out of Stock
+                </Badge>
+              )}
+              {images.length > 1 && !showVideo && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous photo"
+                    onClick={() => step(-1)}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-background/80 p-2 shadow-md backdrop-blur transition hover:bg-background"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next photo"
+                    onClick={() => step(1)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-background/80 p-2 shadow-md backdrop-blur transition hover:bg-background"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                  <span className="absolute bottom-3 right-3 rounded-full bg-background/80 px-2.5 py-1 text-xs backdrop-blur">
+                    {activeIndex + 1} / {images.length}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {(images.length > 1 || video) && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {images.map((src, index) => (
+                  <button
+                    key={src}
+                    type="button"
+                    aria-label={`Photo ${index + 1}`}
+                    onClick={() => {
+                      setActiveIndex(index);
+                      setShowVideo(false);
+                    }}
+                    className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition sm:h-20 sm:w-20 ${
+                      !showVideo && index === activeIndex ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <ImageWithFallback src={src} fallbackSrc={productArt(product)} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+                {video && (
+                  <button
+                    type="button"
+                    aria-label="Play video"
+                    onClick={() => setShowVideo(true)}
+                    className={`flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-2 bg-muted text-xs transition sm:h-20 sm:w-20 ${
+                      showVideo ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <PlayCircle className="h-6 w-6" />
+                    Video
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
@@ -148,6 +275,40 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
                 KSh {product.price.toLocaleString()}
               </p>
             </div>
+
+            {colors.length > 0 && (
+              <div>
+                <p className="mb-3 font-medium">
+                  Colour:{' '}
+                  <span className="font-normal text-muted-foreground">
+                    {selectedColor ? selectedColor.name : 'choose one'}
+                  </span>
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {colors.map((color) => {
+                    const active = selectedColor?.name === color.name;
+                    return (
+                      <button
+                        key={color.name}
+                        type="button"
+                        title={color.name}
+                        aria-label={color.name}
+                        aria-pressed={active}
+                        onClick={() => pickColor(color)}
+                        className={`relative h-10 w-10 rounded-full border border-black/15 shadow-sm transition dark:border-white/40 ${
+                          active ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'hover:scale-110'
+                        }`}
+                        style={{ backgroundColor: color.hex }}
+                      >
+                        {active && (
+                          <Check className="absolute inset-0 m-auto h-4 w-4 text-white mix-blend-difference" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <Separator />
 
@@ -203,11 +364,12 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
                     background: 'linear-gradient(135deg, #ec4899 0%, #f472b6 100%)',
                   }}
                   onClick={() => {
-                    if (onCheckout) {
-                      onCheckout(product);
+                    const chosen = chosenProduct();
+                    if (chosen && onCheckout) {
+                      onCheckout(chosen);
                     }
                   }}
-                  disabled={!product.inStock}
+                  disabled={soldOut}
                 >
                   {/* Shimmer Effect */}
                   <motion.div
@@ -223,7 +385,7 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
                   />
                   <CreditCard className="h-5 w-5 mr-2 relative z-10" />
                   <span className="relative z-10">
-                    {product.inStock ? 'Buy Now - Checkout' : 'Out of Stock'}
+                    {soldOut ? 'Out of Stock' : 'Buy Now - Checkout'}
                   </span>
                 </Button>
               </motion.div>
@@ -234,10 +396,10 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
                   variant="outline"
                   className="w-full border-2 border-primary/50 hover:bg-primary/10"
                   onClick={() => {
-                    onAddToCart(product);
-                    toast.success('Added to cart!');
+                    const chosen = chosenProduct();
+                    if (chosen) onAddToCart(chosen);
                   }}
-                  disabled={!product.inStock}
+                  disabled={soldOut}
                 >
                   <ShoppingCart className="h-5 w-5 mr-2" />
                   Add to Cart
@@ -385,9 +547,7 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
                   key={related.id}
                   className="cursor-pointer hover:shadow-lg transition-shadow"
                   onClick={() => {
-                    setProduct(related);
-                    setLoading(true);
-                    loadProduct();
+                    setCurrentId(related.id);
                     window.scrollTo(0, 0);
                   }}
                 >
