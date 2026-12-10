@@ -14,22 +14,58 @@ const supabase = createClient(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 );
 
-// Initialize storage buckets
+// ==================== STORAGE ====================
+// Product and blog media live in a PUBLIC bucket so their links never expire.
+// (They used to be served through signed links that expired after a year, which broke product photos.)
+// Profile pictures stay in a private bucket.
+const MEDIA_BUCKET = 'make-afd25991-images';
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10MB
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50MB
+
+const STORAGE_BUCKETS = [
+  { name: MEDIA_BUCKET, options: { public: true, fileSizeLimit: MAX_VIDEO_BYTES } },
+  { name: 'make-afd25991-profile-pictures', options: { public: false, fileSizeLimit: 5242880 } },
+];
+
 async function initStorage() {
-  const buckets = ['make-afd25991-images', 'make-afd25991-profile-pictures'];
-  
-  for (const bucketName of buckets) {
-    const { data: buckets } = await supabase.storage.listBuckets();
-    const bucketExists = buckets?.some(bucket => bucket.name === bucketName);
-    
-    if (!bucketExists) {
-      await supabase.storage.createBucket(bucketName, {
-        public: false,
-        fileSizeLimit: 5242880 // 5MB
-      });
-      console.log(`Created bucket: ${bucketName}`);
+  const { data: existing } = await supabase.storage.listBuckets();
+
+  for (const { name, options } of STORAGE_BUCKETS) {
+    const bucket = existing?.find((b) => b.name === name);
+    if (!bucket) {
+      await supabase.storage.createBucket(name, options);
+      console.log(`Created bucket: ${name}`);
+    } else if (bucket.public !== options.public || bucket.file_size_limit !== options.fileSizeLimit) {
+      await supabase.storage.updateBucket(name, options);
+      console.log(`Updated bucket settings: ${name}`);
     }
   }
+}
+
+function publicMediaUrl(path: string) {
+  return supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// Turns an old expiring signed link to our media bucket into its permanent public link
+function permanentMediaUrl(url: unknown) {
+  if (typeof url !== 'string') return url;
+  const match = url.match(new RegExp(`/storage/v1/object/sign/${MEDIA_BUCKET}/([^?]+)`));
+  return match ? publicMediaUrl(decodeURIComponent(match[1])) : url;
+}
+
+// Repairs every media link on a product or blog post as it is read
+function withPermanentMedia<T extends Record<string, any>>(item: T): T {
+  if (!item || typeof item !== 'object') return item;
+  const fixed: Record<string, any> = { ...item };
+  if (fixed.image) fixed.image = permanentMediaUrl(fixed.image);
+  if (fixed.video) fixed.video = permanentMediaUrl(fixed.video);
+  if (Array.isArray(fixed.images)) fixed.images = fixed.images.map(permanentMediaUrl);
+  if (Array.isArray(fixed.colors)) {
+    fixed.colors = fixed.colors.map((color: any) =>
+      color && color.image ? { ...color, image: permanentMediaUrl(color.image) } : color
+    );
+  }
+  return fixed as T;
 }
 
 // Initialize analytics on startup
@@ -201,7 +237,7 @@ app.get('/make-server-afd25991/products', async (c) => {
     // Track page view
     await trackEvent('page_view', { page: 'products', store });
     
-    return c.json({ products: products || [] });
+    return c.json({ products: (products || []).map(withPermanentMedia) });
   } catch (error) {
     console.log('Error fetching products:', error);
     return c.json({ error: String(error) }, 500);
@@ -221,7 +257,7 @@ app.get('/make-server-afd25991/products/:id', async (c) => {
     // Track product view
     await trackEvent('product_view', { productId: id, productName: product.name });
     
-    return c.json({ product });
+    return c.json({ product: withPermanentMedia(product) });
   } catch (error) {
     console.log('Error fetching product:', error);
     return c.json({ error: String(error) }, 500);
@@ -416,7 +452,7 @@ app.get('/make-server-afd25991/blog', async (c) => {
     // Track blog page view
     await trackEvent('page_view', { page: 'blog' });
     
-    return c.json({ posts: posts || [] });
+    return c.json({ posts: (posts || []).map(withPermanentMedia) });
   } catch (error) {
     console.log('Error fetching blog posts:', error);
     return c.json({ error: String(error) }, 500);
@@ -436,7 +472,7 @@ app.get('/make-server-afd25991/blog/:id', async (c) => {
     // Track blog post view
     await trackEvent('blog_view', { postId: id, title: post.title });
     
-    return c.json({ post });
+    return c.json({ post: withPermanentMedia(post) });
   } catch (error) {
     console.log('Error fetching blog post:', error);
     return c.json({ error: String(error) }, 500);
@@ -583,43 +619,34 @@ app.post('/make-server-afd25991/upload-image', async (c) => {
       return c.json({ error: 'File required' }, 400);
     }
 
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      return c.json({ error: 'Only image files allowed' }, 400);
+    const isImage = file.type.startsWith('image/');
+    const isVideo = file.type.startsWith('video/');
+    if (!isImage && !isVideo) {
+      return c.json({ error: 'Only image or video files allowed' }, 400);
     }
 
-    // Validate file size (5MB max)
-    if (file.size > 5 * 1024 * 1024) {
-      return c.json({ error: 'File size must be less than 5MB' }, 400);
+    const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    if (file.size > maxBytes) {
+      return c.json({ error: `File must be smaller than ${maxBytes / 1024 / 1024}MB` }, 400);
     }
 
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${type}-${Date.now()}.${fileExt}`;
-    const bucketName = 'make-afd25991-images';
+    const fileExt = (file.name.split('.').pop() || (isVideo ? 'mp4' : 'jpg')).toLowerCase();
+    const fileName = `${isVideo ? 'videos' : 'images'}/${type}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${fileExt}`;
 
-    // Convert file to ArrayBuffer
-    const arrayBuffer = await file.arrayBuffer();
-    const uint8Array = new Uint8Array(arrayBuffer);
-
-    // Upload to Supabase Storage
-    const { data, error } = await supabase.storage
-      .from(bucketName)
-      .upload(fileName, uint8Array, {
+    const { error: uploadError } = await supabase.storage
+      .from(MEDIA_BUCKET)
+      .upload(fileName, new Uint8Array(await file.arrayBuffer()), {
         contentType: file.type,
-        upsert: false
+        upsert: false,
+        cacheControl: '31536000'
       });
 
-    if (error) {
-      console.log('Error uploading image:', error);
-      return c.json({ error: error.message }, 500);
+    if (uploadError) {
+      console.log('Error uploading media:', uploadError);
+      return c.json({ error: uploadError.message }, 500);
     }
 
-    // Get signed URL (valid for 1 year)
-    const { data: urlData } = await supabase.storage
-      .from(bucketName)
-      .createSignedUrl(fileName, 31536000);
-
-    return c.json({ success: true, url: urlData?.signedUrl });
+    return c.json({ success: true, url: publicMediaUrl(fileName), kind: isVideo ? 'video' : 'image' });
   } catch (error) {
     console.log('Error in image upload:', error);
     return c.json({ error: String(error) }, 500);

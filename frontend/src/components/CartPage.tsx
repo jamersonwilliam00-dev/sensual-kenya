@@ -16,7 +16,11 @@ interface CartItem {
   quantity: number;
   image?: string;
   category: string;
+  color?: string;
+  lineId?: string;
 }
+
+const lineOf = (item: CartItem) => item.lineId ?? item.id;
 
 interface CartPageProps {
   items: CartItem[];
@@ -45,7 +49,7 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
     }
 
     const message = `Hi! I'd like to place an order:\n\n${items
-      .map(item => `${item.name} x${item.quantity} - KSh ${(item.price * item.quantity).toLocaleString()}`)
+      .map(item => `${item.name}${item.color ? ` (${item.color})` : ''} x${item.quantity} - KSh ${(item.price * item.quantity).toLocaleString()}`)
       .join('\n')}\n\nSubtotal: KSh ${subtotal.toLocaleString()}\nDelivery (${deliveryLocation}): KSh ${deliveryCharge.toLocaleString()}\n\nTotal: KSh ${total.toLocaleString()}\n\nPayment by ${PAYMENT.summary}`;
     
     window.open(`https://wa.me/254112327141?text=${encodeURIComponent(message)}`, '_blank');
@@ -80,7 +84,7 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
           {/* Cart Items */}
           <div className="lg:col-span-2 space-y-4">
             {items.map((item) => (
-              <Card key={item.id}>
+              <Card key={lineOf(item)}>
                 <CardContent className="p-4">
                   <div className="flex gap-4">
                     <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted flex-shrink-0">
@@ -93,14 +97,17 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
                     </div>
                     <div className="flex-1 min-w-0">
                       <h4 className="mb-1 truncate">{item.name}</h4>
-                      <p className="text-sm text-muted-foreground mb-2">{item.category}</p>
+                      <p className="text-sm text-muted-foreground mb-2">
+                        {item.category}
+                        {item.color && <> · Colour: <span className="text-foreground">{item.color}</span></>}
+                      </p>
                       <p className="text-primary">KSh {item.price.toLocaleString()}</p>
                     </div>
                     <div className="flex flex-col items-end justify-between">
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => onRemove(item.id)}
+                        onClick={() => onRemove(lineOf(item))}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -108,7 +115,7 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => onUpdateQuantity(item.id, Math.max(1, item.quantity - 1))}
+                          onClick={() => onUpdateQuantity(lineOf(item), Math.max(1, item.quantity - 1))}
                         >
                           <Minus className="h-4 w-4" />
                         </Button>
@@ -116,7 +123,7 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
+                          onClick={() => onUpdateQuantity(lineOf(item), item.quantity + 1)}
                         >
                           <Plus className="h-4 w-4" />
                         </Button>

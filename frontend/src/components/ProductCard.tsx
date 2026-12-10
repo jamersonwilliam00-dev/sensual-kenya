@@ -1,6 +1,7 @@
 import { ShoppingBag, ArrowUpRight } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { productArt } from '../config/images';
+import { productColors, type ProductColor } from '../lib/product';
 
 interface Product {
   id: string;
@@ -10,6 +11,7 @@ interface Product {
   image?: string;
   description?: string;
   inStock?: boolean;
+  colors?: ProductColor[];
 }
 
 interface ProductCardProps {
@@ -20,6 +22,8 @@ interface ProductCardProps {
 
 export function ProductCard({ product, onAddToCart, onViewProduct }: ProductCardProps) {
   const soldOut = product.inStock === false;
+  const colors = productColors(product);
+  const needsColour = colors.length > 0;
 
   return (
     <article className="group flex h-full flex-col">
@@ -55,17 +59,30 @@ export function ProductCard({ product, onAddToCart, onViewProduct }: ProductCard
         >
           {product.name}
         </button>
+        {needsColour && (
+          <div className="mt-2 flex items-center gap-1.5" aria-label={`${colors.length} colours`}>
+            {colors.slice(0, 5).map((color) => (
+              <span
+                key={color.name}
+                title={color.name}
+                className="h-3.5 w-3.5 rounded-full border border-black/15 dark:border-white/40"
+                style={{ backgroundColor: color.hex }}
+              />
+            ))}
+            {colors.length > 5 && <span className="text-xs text-muted-foreground">+{colors.length - 5}</span>}
+          </div>
+        )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           <p className="text-base font-semibold text-foreground">KSh {Number(product.price).toLocaleString()}</p>
           <button
             type="button"
-            onClick={() => onAddToCart(product)}
+            onClick={() => (needsColour ? onViewProduct?.(product.id) : onAddToCart(product))}
             disabled={soldOut}
-            aria-label={`Add ${product.name} to cart`}
+            aria-label={needsColour ? `Choose a colour for ${product.name}` : `Add ${product.name} to cart`}
             className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{soldOut ? 'Sold out' : 'Add'}</span>
+            <span className="hidden sm:inline">{soldOut ? 'Sold out' : needsColour ? 'Choose' : 'Add'}</span>
           </button>
         </div>
       </div>

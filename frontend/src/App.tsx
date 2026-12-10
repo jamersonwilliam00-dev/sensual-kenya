@@ -16,6 +16,7 @@ import { toast } from 'sonner@2.0.3';
 import { MessageCircle, Heart, Star, Sparkles, Package, Shield } from 'lucide-react';
 import { Button } from './components/ui/button';
 import { STORE } from './config/payment';
+import { cartLineId } from './lib/product';
 
 interface CartItem {
   id: string;
@@ -25,7 +26,12 @@ interface CartItem {
   image?: string;
   category: string;
   store: string;
+  color?: string;
+  /** Product id plus colour; older saved carts don't have it, so fall back to id. */
+  lineId?: string;
 }
+
+const lineOf = (item: CartItem) => item.lineId ?? item.id;
 
 interface UserData {
   email: string;
@@ -53,8 +59,9 @@ export default function App() {
   const [checkoutProduct, setCheckoutProduct] = useState<any>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isDark, setIsDark] = useState(() => {
-    const saved = localStorage.getItem('sensual-kenya-theme');
-    return saved ? saved === 'dark' : true;
+    // Light is the default; dark only if the visitor picked it.
+    const saved = localStorage.getItem('sensual-kenya-theme-choice');
+    return saved === 'dark';
   });
   
   const [adminToken, setAdminToken] = useState<string | null>(null);
@@ -148,33 +155,34 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-    localStorage.setItem('sensual-kenya-theme', isDark ? 'dark' : 'light');
   }, [isDark]);
 
   const handleAddToCart = (product: any) => {
-    const existingItem = cartItems.find(item => item.id === product.id);
-    
+    const lineId = cartLineId(product.id, product.color);
+    const existingItem = cartItems.find(item => lineOf(item) === lineId);
+
     if (existingItem) {
       setCartItems(cartItems.map(item =>
-        item.id === product.id
+        lineOf(item) === lineId
           ? { ...item, quantity: item.quantity + 1 }
           : item
       ));
       toast.success('Quantity updated in cart');
     } else {
-      setCartItems([...cartItems, { ...product, quantity: 1 }]);
-      toast.success('Added to cart');
+      const { id, name, price, image, category, store, color } = product;
+      setCartItems([...cartItems, { id, name, price, image, category, store, color, lineId, quantity: 1 }]);
+      toast.success(color ? `Added to cart (${color})` : 'Added to cart');
     }
   };
 
-  const handleUpdateQuantity = (id: string, quantity: number) => {
+  const handleUpdateQuantity = (lineId: string, quantity: number) => {
     setCartItems(cartItems.map(item =>
-      item.id === id ? { ...item, quantity } : item
+      lineOf(item) === lineId ? { ...item, quantity } : item
     ));
   };
 
-  const handleRemoveFromCart = (id: string) => {
-    setCartItems(cartItems.filter(item => item.id !== id));
+  const handleRemoveFromCart = (lineId: string) => {
+    setCartItems(cartItems.filter(item => lineOf(item) !== lineId));
     toast.success('Removed from cart');
   };
 
@@ -386,7 +394,11 @@ export default function App() {
         onNavigate={setCurrentSection}
         cartCount={cartItems.reduce((sum, item) => sum + item.quantity, 0)}
         isDark={isDark}
-        onToggleTheme={() => setIsDark(!isDark)}
+        onToggleTheme={() => {
+          const next = !isDark;
+          localStorage.setItem('sensual-kenya-theme-choice', next ? 'dark' : 'light');
+          setIsDark(next);
+        }}
         isAdmin={!!adminToken}
         onAdminClick={() => {
           setCurrentSection('admin-panel');
