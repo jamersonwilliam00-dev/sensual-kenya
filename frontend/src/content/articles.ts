@@ -268,6 +268,7 @@ Explore the full range of [vibrators](go:main-store?category=Vibrators).`,
   },
   {
     id: 'romantic-night-in-any-budget',
+    video: 'https://www.youtube.com/watch?v=sa0RUmGTCYY',
     title: 'How to Plan a Romantic Night In on Any Budget',
     excerpt: 'Dinner, mood lighting and a little something extra. A step-by-step plan that works whether you spend KSh 500 or 5,000.',
     category: 'Couples',
@@ -380,6 +381,7 @@ See all our [adult games](go:main-store?category=Adult Games).`,
     id: 'lube-101',
     sources: [
       { label: 'CDC: Condom use, an overview', url: 'https://www.cdc.gov/condom-use/index.html' },
+      { label: 'NHS: Condoms', url: 'https://www.nhs.uk/contraception/methods-of-contraception/condoms/' },
     ],
     title: 'Lube 101: Water, Silicone or Oil?',
     excerpt: 'Lube makes almost everything better. Here is how to choose the right type for your body, your toys and your condoms.',
@@ -460,9 +462,11 @@ For couples who are apart, see [long-distance love](article:long-distance-love).
   },
   {
     id: 'sexual-health-checklist',
+    video: 'https://www.youtube.com/watch?v=vww9rk1USss',
     sources: [
       { label: 'CDC: Condom use, an overview', url: 'https://www.cdc.gov/condom-use/index.html' },
-      { label: 'NHS: Sex activities and risk (sharing sex toys)', url: 'https://www.nhs.uk/content-widgets/live-well/sexual-health/sex-activities-and-risk' },
+      { label: 'NHS: Condoms', url: 'https://www.nhs.uk/contraception/methods-of-contraception/condoms/' },
+      { label: 'Planned Parenthood: Masturbation (cleaning and sharing sex toys)', url: 'https://www.plannedparenthood.org/learn/sex-pleasure-and-sexual-dysfunction/masturbation' },
       { label: 'UNAIDS (2017): Kenya launches HIV self-testing', url: 'https://www.unaids.org/en/resources/presscentre/featurestories/2017/may/20170505_kenya' },
       { label: 'NASCOP: Kenya HIV Testing Services manual', url: 'https://www.prepwatch.org/wp-content/uploads/2023/04/Kenya-HTS-Manual.pdf' },
     ],
@@ -583,7 +587,7 @@ Want ready-made cards? Try **Truth or Dare for Couples** and more [adult games](
   {
     id: 'clean-and-store-your-toys',
     sources: [
-      { label: 'NHS: Sex activities and risk (sharing sex toys)', url: 'https://www.nhs.uk/content-widgets/live-well/sexual-health/sex-activities-and-risk' },
+      { label: 'Planned Parenthood: Masturbation (cleaning and sharing sex toys)', url: 'https://www.plannedparenthood.org/learn/sex-pleasure-and-sexual-dysfunction/masturbation' },
     ],
     title: 'How to Clean and Store Your Toys the Right Way',
     excerpt: 'Clean toys are safe toys. A simple routine that keeps your collection hygienic and lasting longer.',
@@ -629,6 +633,7 @@ Shop [lubes](go:main-store?category=Lubes) and the [adult toys collection](go:ma
   },
   {
     id: 'beginners-guide-to-bondage',
+    video: 'https://www.youtube.com/watch?v=QTSDIilyA2I',
     title: 'A Beginner\'s Guide to Bondage: Trust, Consent and Soft Cuffs',
     excerpt: 'Curious about light restraint? Start here: how to talk about it, what to buy first and how to keep it safe.',
     category: 'Education',
@@ -673,6 +678,7 @@ Explore our [BDSM kits](go:main-store?category=BDSM KITS).`,
   },
   {
     id: 'kegel-exercises-pelvic-floor',
+    video: 'https://www.youtube.com/watch?v=JFJtUtKQCuM',
     sources: [
       { label: 'North Tees and Hartlepool NHS: Pelvic floor exercises for women', url: 'https://www.nth.nhs.uk/resources/pelvic-floor-exercises-for-women/' },
       { label: 'North Tees and Hartlepool NHS: Pelvic floor exercises for men', url: 'https://www.nth.nhs.uk/resources/pelvic-floor-exercises-for-men/' },
@@ -757,6 +763,7 @@ Shop the full [lingerie collection](go:lingerie-store), or read about [choosing 
   },
   {
     id: 'talking-about-toys',
+    video: 'https://www.youtube.com/watch?v=lon25Nc1Vx8',
     title: 'How to Talk to Your Partner About Toys',
     excerpt: 'Worried your partner will feel replaced? Here is how to bring it up so it feels exciting, not threatening.',
     category: 'Couples',
@@ -797,7 +804,7 @@ Need an icebreaker? Try [Truth or Dare questions for couples](article:truth-or-d
     id: 'anal-play-basics',
     sources: [
       { label: 'Cleveland Clinic: Anal sex safety', url: 'https://health.clevelandclinic.org/anal-sex-safety' },
-      { label: 'NHS: Sex activities and risk (sharing sex toys)', url: 'https://www.nhs.uk/content-widgets/live-well/sexual-health/sex-activities-and-risk' },
+      { label: 'Planned Parenthood: Masturbation (cleaning and sharing sex toys)', url: 'https://www.plannedparenthood.org/learn/sex-pleasure-and-sexual-dysfunction/masturbation' },
     ],
     title: 'Anal Play Basics: Comfort, Patience and the Right Plug',
     excerpt: 'Curious but cautious? A clear, judgement-free guide to exploring anal play comfortably and safely.',
@@ -953,8 +960,9 @@ Explore [dildos](go:main-store?category=Dildos).`,
   },
   {
     id: 'dryness-what-helps',
+    video: 'https://www.youtube.com/watch?v=kjMnU7lAkpQ',
     sources: [
-      { label: 'NHS: Vaginal dryness', url: 'https://www.nhs.uk/conditions/vaginal-dryness/' },
+      { label: 'NHS: Vaginal dryness', url: 'https://www.nhs.uk/symptoms/vaginal-dryness/' },
     ],
     title: 'Vaginal Dryness: What Helps and When to See a Doctor',
     excerpt: 'Dryness is common at every age. Here are the usual causes, what helps and when to get checked.',

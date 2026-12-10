@@ -430,6 +430,7 @@ If you're giving a cheeky gift at a wedding, give it privately. Grandmothers hav
     sources: [
       { label: 'Herbenick et al. (2009), Prevalence and characteristics of vibrator use by women in the United States. Journal of Sexual Medicine', url: 'https://pubmed.ncbi.nlm.nih.gov/19453881/' },
       { label: 'CDC: Condom use, an overview', url: 'https://www.cdc.gov/condom-use/index.html' },
+      { label: 'NHS: Condoms', url: 'https://www.nhs.uk/contraception/methods-of-contraception/condoms/' },
       { label: 'North Tees and Hartlepool NHS: Pelvic floor exercises for men', url: 'https://www.nth.nhs.uk/resources/pelvic-floor-exercises-for-men/' },
       { label: 'Kilchevsky et al. (2012), Is the female G-spot truly a distinct anatomic entity? Journal of Sexual Medicine', url: 'https://pubmed.ncbi.nlm.nih.gov/22240236/' },
     ],
