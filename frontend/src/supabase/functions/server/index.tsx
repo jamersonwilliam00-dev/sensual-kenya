@@ -865,6 +865,12 @@ function senderAgentId() {
   return id;
 }
 
+// Whether Pickup Mtaani is set up, so the storefront can hide the option until it is - PUBLIC
+app.get('/make-server-afd25991/pickup-mtaani/status', (c) => {
+  const enabled = !!Deno.env.get('PICKUP_MTAANI_API_KEY') && !!Deno.env.get('PICKUP_MTAANI_SENDER_AGENT_ID');
+  return c.json({ enabled });
+});
+
 // List Pickup Mtaani agents (pickup points) - PUBLIC
 app.get('/make-server-afd25991/pickup-mtaani/agents', async (c) => {
   try {

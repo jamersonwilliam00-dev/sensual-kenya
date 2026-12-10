@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Label } from './ui/label';
@@ -6,6 +6,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Badge } from './ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { PickupMtaaniSelector } from './PickupMtaaniSelector';
+import { projectId, publicAnonKey } from '../utils/supabase/info';
+
+// Checked once per page load: is Pickup Mtaani configured on the server?
+let pickupMtaaniStatus: Promise<boolean> | null = null;
+function isPickupMtaaniEnabled() {
+  pickupMtaaniStatus ??= fetch(
+    `https://${projectId}.supabase.co/functions/v1/make-server-afd25991/pickup-mtaani/status`,
+    { headers: { Authorization: `Bearer ${publicAnonKey}` } }
+  )
+    .then((res) => (res.ok ? res.json() : { enabled: false }))
+    .then((body) => body.enabled === true)
+    .catch(() => false);
+  return pickupMtaaniStatus;
+}
 
 interface RegionSelectorProps {
   onSelect: (charge: number, region: string) => void;
@@ -115,6 +129,17 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
   const [mode, setMode] = useState(
     selectedRegion?.startsWith('Pickup Mtaani') ? 'pickup-mtaani' : 'nairobi'
   );
+  const [pickupMtaaniEnabled, setPickupMtaaniEnabled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    isPickupMtaaniEnabled().then((enabled) => {
+      if (active) setPickupMtaaniEnabled(enabled);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleRegionChange = (regionName: string) => {
     const region = DELIVERY_REGIONS.find(r => r.name === regionName);
@@ -134,8 +159,8 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Tabs value={mode} onValueChange={setMode}>
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs value={pickupMtaaniEnabled ? mode : 'nairobi'} onValueChange={setMode}>
+          <TabsList className={`grid w-full grid-cols-2 ${pickupMtaaniEnabled ? '' : 'hidden'}`}>
             <TabsTrigger value="nairobi">Nairobi Rider</TabsTrigger>
             <TabsTrigger value="pickup-mtaani">Pickup Mtaani</TabsTrigger>
           </TabsList>
