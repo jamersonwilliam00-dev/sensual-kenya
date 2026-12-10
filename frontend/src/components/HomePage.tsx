@@ -51,6 +51,45 @@ function getProductImage(product: CatalogProduct | undefined, fallback: string) 
   return product?.image || fallback;
 }
 
+const COUPLES_PATTERN = /couple|partner|for two|remote|app[- ]controlled|wearable|c[o0]ck ?ring|vibrating ring|bondage|restraint|game|massage/i;
+const ACCESSORIES_PATTERN = /accessor|lubric|lube|care|clean|massage oil|batter|charger|storage|condom/i;
+
+function productText(product: CatalogProduct) {
+  return `${product.category} ${product.name} ${product.description ?? ''}`;
+}
+
+// Products have no createdAt field yet; their ids embed the creation time (products:<store>:<ms>)
+function productTimestamp(product: CatalogProduct) {
+  const explicit = new Date(product.createdAt || product.created_at || 0).getTime();
+  if (explicit) return explicit;
+  const fromId = Number(String(product.id).split(':').pop());
+  return Number.isFinite(fromId) ? fromId : 0;
+}
+
+// The category most of these products share, so a card can open the store pre-filtered
+function dominantCategory(items: CatalogProduct[]) {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    if (item.category) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+function storeLink(store: 'main' | 'lingerie', category?: string) {
+  const section = store === 'main' ? 'main-store' : 'lingerie-store';
+  return category ? `${section}?category=${encodeURIComponent(category)}` : section;
+}
+
+function ProductSkeleton() {
+  return (
+    <div className="sk-skeleton" aria-hidden="true">
+      <div className="sk-skeleton-image" />
+      <div className="sk-skeleton-line" />
+      <div className="sk-skeleton-line short" />
+    </div>
+  );
+}
+
 function ProductTile({
   product,
   onAddToCart,
@@ -119,6 +158,7 @@ function ProductTile({
 
 export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePageProps) {
   const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [loading, setLoading] = useState(true);
   const trendingRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -149,6 +189,8 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         if (active) setProducts(catalog);
       } catch (error) {
         console.error('Error loading homepage catalog:', error);
+      } finally {
+        if (active) setLoading(false);
       }
     };
 
@@ -158,53 +200,76 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
     };
   }, []);
 
-  const mainProducts = products.filter((product) => product.store === 'main');
-  const lingerieProducts = products.filter((product) => product.store === 'lingerie');
-  const trendingProducts = products.slice(0, 10);
-  const bestSellers = [...products]
+  const available = products.filter((product) => product.inStock !== false);
+  const mainProducts = available.filter((product) => product.store === 'main');
+  const lingerieProducts = available.filter((product) => product.store === 'lingerie');
+  const couplesProducts = mainProducts.filter((product) => COUPLES_PATTERN.test(productText(product)));
+  const accessoryProducts = mainProducts.filter((product) => ACCESSORIES_PATTERN.test(productText(product)));
+  const trendingProducts = available.slice(0, 10);
+  const premiumPicks = [...available]
     .sort((a, b) => Number(b.price) - Number(a.price))
     .slice(0, 4);
-  const datedProducts = products.filter((product) => product.createdAt || product.created_at);
-  const newArrivals = datedProducts.length > 0
-    ? [...datedProducts]
-      .sort((a, b) => {
-        const dateA = new Date(a.createdAt || a.created_at || 0).getTime();
-        const dateB = new Date(b.createdAt || b.created_at || 0).getTime();
-        return dateB - dateA;
-      })
-      .slice(0, 4)
-    : products.slice(-4);
-  const heroProduct = mainProducts[0] || products[0];
+  const newArrivals = [...available]
+    .sort((a, b) => productTimestamp(b) - productTimestamp(a))
+    .slice(0, 4);
+  const heroProduct = mainProducts.find((product) => product.image) || available.find((product) => product.image);
+  const couplesFeature = couplesProducts.find((product) => product.image) || couplesProducts[0];
+
+  // Give every collection card a different real product photo where possible
+  const usedImages = new Set<string>();
+  const pickImage = (candidates: CatalogProduct[], fallback: string) => {
+    const pick = candidates.find((product) => product.image && !usedImages.has(product.image));
+    if (pick?.image) {
+      usedImages.add(pick.image);
+      return pick.image;
+    }
+    return fallback;
+  };
+  const toysOnly = mainProducts.filter((product) => !couplesProducts.includes(product) && !accessoryProducts.includes(product));
+  const couplesCategory = dominantCategory(couplesProducts);
+  const accessoriesCategory = dominantCategory(accessoryProducts);
   const categories = [
     {
       name: 'Sex Toys',
       detail: 'Find your new favourite',
-      image: getProductImage(mainProducts[0], categoryFallbacks.toys),
-      destination: 'main-store',
+      image: pickImage([...toysOnly, ...mainProducts], categoryFallbacks.toys),
+      destination: storeLink('main'),
+      count: mainProducts.length,
       index: '01'
     },
     {
       name: 'Lingerie',
       detail: 'Made to feel like you',
-      image: getProductImage(lingerieProducts[0], categoryFallbacks.lingerie),
-      destination: 'lingerie-store',
+      image: pickImage(lingerieProducts, categoryFallbacks.lingerie),
+      destination: storeLink('lingerie'),
+      count: lingerieProducts.length,
       index: '02'
     },
     {
       name: "Couples' Products",
       detail: 'A little closer, together',
-      image: getProductImage(mainProducts.find((product) => /couple|remote|wearable/i.test(`${product.category} ${product.name}`)) || mainProducts[1], categoryFallbacks.couples),
-      destination: 'main-store',
+      image: pickImage([...couplesProducts, ...mainProducts], categoryFallbacks.couples),
+      destination: couplesProducts.length > 0 ? '#couples' : storeLink('main'),
+      count: couplesProducts.length,
       index: '03'
     },
     {
       name: 'Accessories',
       detail: 'The finishing touches',
-      image: getProductImage(mainProducts.find((product) => /accessor|lubricant|care|clean/i.test(`${product.category} ${product.name}`)) || mainProducts[2], categoryFallbacks.accessories),
-      destination: 'main-store',
+      image: pickImage([...accessoryProducts, ...mainProducts], categoryFallbacks.accessories),
+      destination: storeLink('main', accessoriesCategory),
+      count: accessoryProducts.length,
       index: '04'
     }
   ];
+
+  const openCollection = (destination: string) => {
+    if (destination.startsWith('#')) {
+      document.getElementById(destination.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      onNavigate(destination);
+    }
+  };
 
   const scrollTrending = (direction: -1 | 1) => {
     trendingRef.current?.scrollBy({ left: direction * 340, behavior: 'smooth' });
@@ -263,11 +328,15 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
             transition={{ duration: 0.75 }}
             className="sk-hero-photo"
           >
-            <ImageWithFallback
-              src={getProductImage(heroProduct, categoryFallbacks.lingerie)}
-              alt={heroProduct?.name || 'Sensual Kenya intimate wellness collection'}
-              className="sk-cover-image"
-            />
+            {loading ? (
+              <div className="sk-hero-placeholder" aria-hidden="true" />
+            ) : (
+              <ImageWithFallback
+                src={getProductImage(heroProduct, categoryFallbacks.lingerie)}
+                alt={heroProduct?.name || 'Sensual Kenya intimate wellness collection'}
+                className="sk-cover-image"
+              />
+            )}
             {heroProduct && (
               <button
                 type="button"
@@ -290,7 +359,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
       <section className="sk-rating-strip">
         <div className="sk-container sk-rating-content">
           <span className="sk-stars" aria-label="5 stars">★★★★★</span>
-          <strong>Loved by 10,000+ customers</strong>
+          <strong>Loved by 1,021 customers</strong>
           <span>Your privacy and comfort come first</span>
         </div>
       </section>
@@ -315,12 +384,19 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.4, delay: index * 0.06 }}
-                onClick={() => onNavigate(category.destination)}
+                onClick={() => openCollection(category.destination)}
                 className="sk-collection-card"
               >
-                <ImageWithFallback src={category.image} alt={`${category.name} collection`} className="sk-cover-image" />
+                {loading ? (
+                  <span className="sk-hero-placeholder sk-collection-placeholder" aria-hidden="true" />
+                ) : (
+                  <ImageWithFallback src={category.image} alt={`${category.name} collection`} className="sk-cover-image" />
+                )}
                 <span className="sk-collection-copy">
                   <span className="sk-collection-index">{category.index}</span>
+                  {category.count > 0 && (
+                    <span className="sk-collection-count">{category.count} {category.count === 1 ? 'item' : 'items'}</span>
+                  )}
                   <span className="sk-collection-title">{category.name}</span>
                   <span className="sk-collection-detail">{category.detail}<ArrowUpRight className="h-4 w-4" /></span>
                 </span>
@@ -359,6 +435,12 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
                   </div>
                 ))}
               </div>
+            ) : loading ? (
+              <div className="sk-product-track">
+                {[0, 1, 2, 3].map((i) => (
+                  <div className="sk-product-slide" key={i}><ProductSkeleton /></div>
+                ))}
+              </div>
             ) : (
               <div className="sk-product-track">
                 {categories.map((category) => (
@@ -366,7 +448,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
                     type="button"
                     className="sk-product-slide sk-empty-product"
                     key={category.name}
-                    onClick={() => onNavigate(category.destination)}
+                    onClick={() => openCollection(category.destination)}
                   >
                     <ImageWithFallback src={category.image} alt={category.name} className="sk-cover-image" />
                     <span>{category.name}</span>
@@ -380,6 +462,44 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
           </div>
         </div>
       </section>
+
+      {couplesProducts.length > 0 && (
+        <section id="couples" className="sk-section sk-couples-section">
+          <div className="sk-container">
+            <div className="sk-couples-grid">
+              <button
+                type="button"
+                className="sk-couples-feature"
+                onClick={() => onNavigate(storeLink('main', couplesCategory))}
+              >
+                <ImageWithFallback
+                  src={getProductImage(couplesFeature, categoryFallbacks.couples)}
+                  alt={couplesFeature?.name || "Couples' products"}
+                  className="sk-cover-image"
+                />
+                <span className="sk-couples-feature-copy">
+                  <span className="sk-eyebrow">For the two of you</span>
+                  <span className="sk-couples-title">Couples&apos; Collection</span>
+                  <span className="sk-couples-text">
+                    Toys and treats designed to be shared — {couplesProducts.length} {couplesProducts.length === 1 ? 'pick' : 'picks'} to explore together.
+                  </span>
+                  <span className="sk-couples-cta">Shop couples <ArrowRight className="h-4 w-4" /></span>
+                </span>
+              </button>
+              <div className="sk-small-product-grid sk-couples-products">
+                {couplesProducts.slice(0, 4).map((product) => (
+                  <ProductTile
+                    key={`couples-${product.id}`}
+                    product={product}
+                    onAddToCart={onAddToCart}
+                    onViewProduct={onViewProduct}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="sk-trust-section">
         <div className="sk-container sk-trust-grid">
@@ -401,16 +521,16 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         <div className="sk-container sk-featured-grid">
           <div>
             <div className="sk-section-heading">
-              <div><p className="sk-eyebrow">Customer favourites</p><h2>Best Sellers</h2></div>
+              <div><p className="sk-eyebrow">Treat yourself</p><h2>Premium Picks</h2></div>
             </div>
-            {bestSellers.length > 0 ? (
+            {premiumPicks.length > 0 ? (
               <div className="sk-small-product-grid">
-                {bestSellers.map((product) => <ProductTile key={`best-${product.id}`} product={product} onAddToCart={onAddToCart} onViewProduct={onViewProduct} />)}
+                {premiumPicks.map((product) => <ProductTile key={`premium-${product.id}`} product={product} onAddToCart={onAddToCart} onViewProduct={onViewProduct} />)}
               </div>
             ) : (
               <button type="button" className="sk-editorial-fallback" onClick={() => onNavigate('main-store')}>
                 <ImageWithFallback src={categoryFallbacks.toys} alt="Shop customer favourite products" className="sk-cover-image" />
-                <span>Discover customer favourites <ArrowRight className="ml-2 inline h-4 w-4" /></span>
+                <span>Discover our premium range <ArrowRight className="ml-2 inline h-4 w-4" /></span>
               </button>
             )}
           </div>
@@ -523,6 +643,30 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         .sk-empty-product { text-align:left; }
         .sk-empty-product .sk-cover-image { aspect-ratio:4/5; }
         .sk-empty-product span { display:block; padding-top:10px; font-weight:600; }
+        .sk-hero-placeholder,.sk-skeleton-image,.sk-skeleton-line { background:linear-gradient(100deg,#f6e4ea 30%,#fff5f8 50%,#f6e4ea 70%); background-size:300% 100%; animation:sk-shimmer 1.4s ease-in-out infinite; }
+        .sk-hero-placeholder { display:block; width:100%; height:100%; }
+        .sk-skeleton-image { aspect-ratio:4/5; border-radius:4px; }
+        .sk-skeleton-line { height:11px; margin-top:12px; border-radius:3px; }
+        .sk-skeleton-line.short { width:45%; margin-top:8px; }
+        @keyframes sk-shimmer { from { background-position:100% 0; } to { background-position:0 0; } }
+        .sk-collection-count { position:absolute; top:12px; right:12px; padding:4px 9px; border-radius:999px; background:#ffffffd9; color:var(--sk-ink); font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; backdrop-filter:blur(4px); }
+        .sk-couples-section { background:linear-gradient(120deg,#2a1520,#4a1f33 60%,#6b2445); color:#fff; }
+        .sk-couples-grid { display:grid; grid-template-columns:.95fr 1.05fr; gap:34px; align-items:stretch; }
+        .sk-couples-feature { position:relative; min-height:420px; overflow:hidden; padding:0; border:0; border-radius:10px; text-align:left; box-shadow:0 20px 45px #0000004d; }
+        .sk-couples-feature:hover .sk-cover-image { transform:scale(1.04); }
+        .sk-couples-feature .sk-cover-image { position:absolute; inset:0; }
+        .sk-couples-feature-copy { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; gap:10px; padding:28px; background:linear-gradient(0deg,rgba(26,10,19,.9),rgba(26,10,19,.05) 70%); color:#fff; }
+        .sk-couples-feature-copy .sk-eyebrow { margin:0; color:#f3a9c5; }
+        .sk-couples-title { font-family:Georgia,'Times New Roman',serif; font-size:clamp(26px,3vw,36px); letter-spacing:-.03em; line-height:1.1; }
+        .sk-couples-text { max-width:360px; color:#ffffffc7; font-size:13px; line-height:1.65; }
+        .sk-couples-cta { display:inline-flex; align-items:center; gap:8px; width:max-content; margin-top:6px; padding:11px 18px; border-radius:5px; background:#fff; color:var(--sk-pink); font-size:12px; font-weight:700; transition:transform .2s; }
+        .sk-couples-feature:hover .sk-couples-cta { transform:translateX(3px); }
+        .sk-couples-products { align-content:center; }
+        .sk-couples-section .homepage-product-name { color:#fff; }
+        .sk-couples-section .homepage-product-meta { color:#f3a9c5; }
+        .sk-couples-section .homepage-product-price { color:#ffd3e2; }
+        .sk-couples-section .homepage-cart-button { border-color:#ffffff40; color:#fff; }
+        .sk-home .homepage-product-image { border-radius:4px; }
         .sk-trust-section { padding:45px 0; background:linear-gradient(110deg,#fff0f4,#f9e4ec); }
         .sk-trust-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
         .sk-trust-card { padding:22px 18px; border:1px solid #f1dce5; border-radius:9px; background:#ffffffad; text-align:center; }
@@ -572,6 +716,9 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
           .sk-trust-card h3 { align-self:end; margin-bottom:3px; }
           .sk-trust-card p { align-self:start; }
           .sk-featured-grid { grid-template-columns:1fr; gap:34px; }
+          .sk-couples-grid { grid-template-columns:1fr; gap:24px; }
+          .sk-couples-feature { min-height:300px; }
+          .sk-couples-feature-copy { padding:20px; }
           .sk-small-product-grid { gap:20px 12px; }
           .sk-blog-section { padding:38px 0; }
           .sk-blog-section h2 { font-size:26px; }

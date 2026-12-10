@@ -1,8 +1,25 @@
+import { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Badge } from './ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { PickupMtaaniSelector } from './PickupMtaaniSelector';
+import { projectId, publicAnonKey } from '../utils/supabase/info';
+
+// Checked once per page load: is Pickup Mtaani configured on the server?
+let pickupMtaaniStatus: Promise<boolean> | null = null;
+function isPickupMtaaniEnabled() {
+  pickupMtaaniStatus ??= fetch(
+    `https://${projectId}.supabase.co/functions/v1/make-server-afd25991/pickup-mtaani/status`,
+    { headers: { Authorization: `Bearer ${publicAnonKey}` } }
+  )
+    .then((res) => (res.ok ? res.json() : { enabled: false }))
+    .then((body) => body.enabled === true)
+    .catch(() => false);
+  return pickupMtaaniStatus;
+}
 
 interface RegionSelectorProps {
   onSelect: (charge: number, region: string) => void;
@@ -109,6 +126,21 @@ const AREAS = [
 ];
 
 export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps) {
+  const [mode, setMode] = useState(
+    selectedRegion?.startsWith('Pickup Mtaani') ? 'pickup-mtaani' : 'nairobi'
+  );
+  const [pickupMtaaniEnabled, setPickupMtaaniEnabled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    isPickupMtaaniEnabled().then((enabled) => {
+      if (active) setPickupMtaaniEnabled(enabled);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleRegionChange = (regionName: string) => {
     const region = DELIVERY_REGIONS.find(r => r.name === regionName);
     if (region) {
@@ -127,6 +159,29 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        <Tabs value={pickupMtaaniEnabled ? mode : 'nairobi'} onValueChange={setMode}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="nairobi">Nairobi Rider</TabsTrigger>
+            <TabsTrigger value="pickup-mtaani" disabled={!pickupMtaaniEnabled} className="gap-1.5">
+              Pickup Mtaani
+              {!pickupMtaaniEnabled && (
+                <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase leading-none tracking-wide text-primary">
+                  Soon
+                </span>
+              )}
+            </TabsTrigger>
+          </TabsList>
+          {!pickupMtaaniEnabled && (
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              Countrywide pickup points with Pickup Mtaani are coming soon.
+            </p>
+          )}
+
+          <TabsContent value="pickup-mtaani" className="mt-4">
+            <PickupMtaaniSelector onSelect={onSelect} selectedRegion={selectedRegion} />
+          </TabsContent>
+
+          <TabsContent value="nairobi" className="mt-4 space-y-4">
         <div>
           <Label>Your Location</Label>
           <Select value={selectedRegion} onValueChange={handleRegionChange}>
@@ -172,6 +227,8 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
         <p className="text-xs text-muted-foreground text-center">
           Discreet delivery • 1-2 business days within Nairobi
         </p>
+          </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );

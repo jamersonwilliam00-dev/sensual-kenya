@@ -37,7 +37,17 @@ interface UserData {
 const SECRET_ADMIN_PATH = import.meta.env.VITE_ADMIN_PATH;
 
 export default function App() {
-  const [currentSection, setCurrentSection] = useState('home');
+  const [currentSection, setSection] = useState('home');
+  const [storeCategory, setStoreCategory] = useState<string | null>(null);
+
+  // Sections may carry a store filter, e.g. "main-store?category=Couples"
+  const setCurrentSection = (section: string) => {
+    const [name, query] = section.split('?');
+    const category = new URLSearchParams(query ?? '').get('category');
+    setStoreCategory(category);
+    setSection(name);
+    window.scrollTo({ top: 0 });
+  };
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [checkoutProduct, setCheckoutProduct] = useState<any>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -318,8 +328,10 @@ export default function App() {
       case 'main-store':
         return (
           <StorePage
+            key={`main-${storeCategory ?? 'all'}`}
             store="main"
             title="Adult Toys & Wellness"
+            initialCategory={storeCategory ?? undefined}
             onAddToCart={handleAddToCart}
             onViewProduct={handleViewProduct}
             onNavigate={setCurrentSection}
@@ -328,8 +340,10 @@ export default function App() {
       case 'lingerie-store':
         return (
           <StorePage
+            key={`lingerie-${storeCategory ?? 'all'}`}
             store="lingerie"
             title="Lingerie & Pajamas"
+            initialCategory={storeCategory ?? undefined}
             onAddToCart={handleAddToCart}
             onViewProduct={handleViewProduct}
             onNavigate={setCurrentSection}
@@ -544,7 +558,7 @@ export default function App() {
           <div className="border-t border-primary/10 pt-8">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
               <p className="text-sm text-muted-foreground">
-                © 2025 Sensual Kenya. All rights reserved.
+                © 2026 Sensual Kenya. All rights reserved.
               </p>
               <div className="flex items-center gap-6">
                 <span className="text-xs text-muted-foreground">
