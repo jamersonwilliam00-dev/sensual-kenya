@@ -10,6 +10,7 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { Separator } from './ui/separator';
 import { toast } from 'sonner@2.0.3';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { IMAGES } from '../config/images';
 
 interface BlogPost {
   id: string;
@@ -91,7 +92,7 @@ Remember, every relationship is unique. What works for one couple might not work
 
 *Have questions or want to share your own tips? Reach out to us on WhatsApp!*`,
     category: 'Relationship Tips',
-    image: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=800',
+    image: '',
     createdAt: new Date('2025-01-10').toISOString(),
     readTime: 5,
     likes: 42,
@@ -183,7 +184,7 @@ Remember, every relationship is unique. What works for one couple might not work
           </Button>
 
           <article>
-            {selectedPost.image && (
+            {(
               <motion.div 
                 className="aspect-video rounded-xl overflow-hidden mb-8 shadow-lg"
                 initial={{ opacity: 0, y: 20 }}
@@ -191,6 +192,7 @@ Remember, every relationship is unique. What works for one couple might not work
               >
                 <ImageWithFallback
                   src={selectedPost.image}
+                  fallbackSrc={IMAGES.blogPost}
                   alt={selectedPost.title}
                   className="object-cover w-full h-full"
                 />
@@ -329,7 +331,7 @@ Remember, every relationship is unique. What works for one couple might not work
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{
-            backgroundImage: 'url(https://images.unsplash.com/photo-1760111719408-cf29d2b23610?w=1600)',
+            backgroundImage: `url(${IMAGES.headers.blog})`,
           }}
         />
         {/* Gradient Overlays for text readability */}
@@ -424,13 +426,14 @@ Remember, every relationship is unique. What works for one couple might not work
                 >
                   <Card className="group hover:shadow-lg transition-shadow h-full flex flex-col">
                     <CardContent className="p-0 flex-1">
-                      {post.image && (
+                      {(
                         <div 
                           className="aspect-video overflow-hidden cursor-pointer"
                           onClick={() => setSelectedPost(post)}
                         >
                           <ImageWithFallback
                             src={post.image}
+                            fallbackSrc={IMAGES.blogPost}
                             alt={post.title}
                             className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
                           />

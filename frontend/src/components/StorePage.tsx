@@ -7,6 +7,8 @@ import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { IMAGES } from '../config/images';
+import { COUPLES_FILTER, isCouplesCategory, isCouplesProduct } from '../lib/couples';
 
 interface Product {
   id: string;
@@ -16,6 +18,7 @@ interface Product {
   image?: string;
   description?: string;
   inStock?: boolean;
+  forCouples?: boolean;
   store: string;
 }
 
@@ -102,7 +105,13 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
       const productCategories = (productsData.products || [])
         .map((product: Product) => product.category)
         .filter(Boolean);
-      setCategories([...new Set([...loadedCategories, ...productCategories])]);
+      const all = [...new Set<string>([...loadedCategories, ...productCategories])];
+      // Products flagged for couples get a Couples filter even when none uses that category
+      const hasCouplesFilter = all.some(isCouplesCategory);
+      if (!hasCouplesFilter && (productsData.products || []).some(isCouplesProduct)) {
+        all.push(COUPLES_FILTER);
+      }
+      setCategories(all);
     } catch (error) {
       console.error('Error loading store data:', error);
     } finally {
@@ -113,15 +122,17 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
   const allProductsLabel = store === 'main' ? 'All Products for Adult Toys' : 'All Products for Lingerie';
 
   const filteredProducts = products.filter(product => {
-    const matchesCategory = selectedCategory === 'All' || product.category === selectedCategory;
+    const matchesCategory =
+      selectedCategory === 'All' ||
+      product.category === selectedCategory ||
+      // A product can sit in its own category and also be listed for couples
+      (isCouplesCategory(selectedCategory) && isCouplesProduct(product));
     const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          product.description?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
-  const headerBgImage = store === 'main' 
-    ? 'https://images.unsplash.com/photo-1664347770836-03d04faa3c04?w=1200'
-    : 'https://images.unsplash.com/photo-1668191219162-b58465065deb?w=1200';
+  const headerBgImage = store === 'main' ? IMAGES.headers.store : IMAGES.headers.lingerie;
 
   return (
     <div className="min-h-screen bg-background">
@@ -313,12 +324,12 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
         <AnimatePresence mode="wait">
           {loading ? (
             <motion.div 
-              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 md:gap-x-6 md:gap-y-10"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
-              {[...Array(10)].map((_, i) => (
+              {[...Array(8)].map((_, i) => (
                 <motion.div 
                   key={i} 
                   className="space-y-3"
@@ -326,7 +337,7 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.05 }}
                 >
-                  <Skeleton className="aspect-square w-full rounded-xl" />
+                  <Skeleton className="aspect-[4/5] w-full rounded-xl" />
                   <Skeleton className="h-4 w-3/4 rounded-full" />
                   <Skeleton className="h-4 w-1/2 rounded-full" />
                 </motion.div>
@@ -361,7 +372,7 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
             </motion.div>
           ) : (
             <motion.div 
-              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 md:gap-x-6 md:gap-y-10"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
             >

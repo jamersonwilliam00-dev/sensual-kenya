@@ -7,6 +7,7 @@ import { Badge } from './ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { PickupMtaaniSelector } from './PickupMtaaniSelector';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { STORE } from '../config/payment';
 
 // Checked once per page load: is Pickup Mtaani configured on the server?
 let pickupMtaaniStatus: Promise<boolean> | null = null;
@@ -30,7 +31,7 @@ interface RegionSelectorProps {
 const DELIVERY_REGIONS = [
   // CBD - Free/Lowest Cost
   { name: 'CBD Errands', charge: 100, area: 'Nairobi CBD' },
-  { name: 'Pickup Shelf', charge: 0, area: 'Dynamic Mall 5th Floor Shop Ml212, Nairobi CBD' },
+  { name: `Shop Pickup - ${STORE.pickupLocation}`, charge: 0, area: 'Nairobi CBD' },
   
   // NGONG ROAD
   { name: 'Upperhill', charge: 300, area: 'Ngong Road' },
@@ -203,7 +204,7 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
                         <div className="flex justify-between items-center w-full">
                           <span>{region.name}</span>
                           <span className="text-xs text-muted-foreground ml-4">
-                            KSh {region.charge}
+                            {region.charge === 0 ? 'FREE' : `KSh ${region.charge}`}
                           </span>
                         </div>
                       </SelectItem>
@@ -218,14 +219,16 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
         {selectedRegionData && (
           <div className="p-4 bg-primary/10 rounded-lg text-center">
             <p className="text-sm text-muted-foreground mb-1">Delivery Charge</p>
-            <p className="text-2xl text-primary">KSh {selectedRegionData.charge.toLocaleString()}</p>
-            <Badge variant="secondary" className="mt-2">{selectedRegionData.name}</Badge>
+            <p className="text-2xl text-primary">
+              {selectedRegionData.charge === 0 ? 'FREE' : `KSh ${selectedRegionData.charge.toLocaleString()}`}
+            </p>
+            <Badge variant="secondary" className="mt-2 max-w-full whitespace-normal text-center">{selectedRegionData.name}</Badge>
             <p className="text-xs text-muted-foreground mt-2">{selectedRegionData.area}</p>
           </div>
         )}
 
         <p className="text-xs text-muted-foreground text-center">
-          Discreet delivery • 1-2 business days within Nairobi
+          Discreet packaging • 1-2 business days within Nairobi • Countrywide at a cost
         </p>
           </TabsContent>
         </Tabs>

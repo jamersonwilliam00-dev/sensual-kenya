@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Badge } from './ui/badge';
 import { Separator } from './ui/separator';
+import { Switch } from './ui/switch';
+import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner@2.0.3';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { PAYMENT } from '../config/payment';
@@ -247,7 +249,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 3999,
         category: 'Butt Plugs',
         description: 'Premium ruby-studded anal toy for advanced pleasure',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -256,7 +258,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 2900,
         category: 'Vibrators',
         description: 'Rechargeable, Remote Controlled. Discreet pleasure anywhere',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -265,7 +267,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 3800,
         category: 'Vibrators',
         description: 'Curved design for perfect G-spot stimulation',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -274,7 +276,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 6500,
         category: 'Male Toys',
         description: 'Triple action pleasure device for men',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -283,7 +285,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 2999,
         category: 'Vibrators',
         description: 'Finding beauty in unexpected places 🫦',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -292,7 +294,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 4200,
         category: 'Vibrators',
         description: 'Experience pure bliss with rose petal technology 🌹',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -301,7 +303,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 3500,
         category: 'Vibrators',
         description: 'Powerful massage with soothing heat function',
-        image: 'https://images.unsplash.com/photo-1625154253125-5d89afab6c7c?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -310,7 +312,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 999,
         category: 'Sexy Lingerie',
         description: 'Feel irresistible in this stunning set',
-        image: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -319,7 +321,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 600,
         category: 'Sexy Sets',
         description: 'Affordable elegance for every occasion',
-        image: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -328,7 +330,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 1600,
         category: 'Sexy Lingerie',
         description: 'Intricate lace design with ultimate comfort',
-        image: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -337,7 +339,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 1800,
         category: 'Sexy Lingerie',
         description: 'Delicate butterfly pattern with stretch comfort',
-        image: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=400',
+        image: '',
         inStock: true
       },
       {
@@ -346,7 +348,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
         price: 1500,
         category: 'Fishnet Stockings',
         description: 'Complete fishnet body suit for bold statements',
-        image: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=400',
+        image: '',
         inStock: true
       }
     ];
@@ -494,12 +496,31 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
               </div>
             </div>
 
+            {products.some((product) => !product.image) && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                {products.filter((product) => !product.image).length} product(s) have no photo yet and show a
+                "photo coming soon" image on the site. Edit them below to upload a photo.
+              </div>
+            )}
+
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
               {products.map((product) => (
                 <Card key={product.id}>
                   <CardContent className="p-4">
+                    <div className="relative mb-3 aspect-[4/3] overflow-hidden rounded-md bg-muted">
+                      <ImageWithFallback src={product.image} alt={product.name} className="h-full w-full object-cover" />
+                      {!product.image && (
+                        <span className="absolute left-2 top-2 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold uppercase text-black">
+                          No photo
+                        </span>
+                      )}
+                    </div>
                     <div className="flex justify-between items-start mb-2">
-                      <Badge>{product.store}</Badge>
+                      <div className="flex flex-wrap gap-1">
+                        <Badge>{product.store}</Badge>
+                        {product.forCouples && <Badge variant="secondary">Couples</Badge>}
+                        {product.inStock === false && <Badge variant="destructive">Sold out</Badge>}
+                      </div>
                       <div className="flex gap-2">
                         <Button
                           size="icon"
@@ -850,6 +871,30 @@ function ProductForm({ product, onSave, loading }: any) {
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           rows={3}
         />
+      </div>
+      <div className="space-y-3 rounded-lg border p-3">
+        <label className="flex items-center justify-between gap-4">
+          <span>
+            <span className="block text-sm font-medium">Also show in Couples&apos; Collection</span>
+            <span className="block text-xs text-muted-foreground">
+              Lists this product under Couples on the home page and store, as well as its own category.
+            </span>
+          </span>
+          <Switch
+            checked={!!formData.forCouples}
+            onCheckedChange={(checked) => setFormData({ ...formData, forCouples: checked })}
+          />
+        </label>
+        <label className="flex items-center justify-between gap-4">
+          <span>
+            <span className="block text-sm font-medium">In stock</span>
+            <span className="block text-xs text-muted-foreground">Turn off to show the product as sold out.</span>
+          </span>
+          <Switch
+            checked={formData.inStock !== false}
+            onCheckedChange={(checked) => setFormData({ ...formData, inStock: checked })}
+          />
+        </label>
       </div>
       <div className="space-y-3">
         <Label>Product Image</Label>

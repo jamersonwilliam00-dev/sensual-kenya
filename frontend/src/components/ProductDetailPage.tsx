@@ -8,6 +8,7 @@ import { Separator } from './ui/separator';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { toast } from 'sonner@2.0.3';
+import { STORE } from '../config/payment';
 
 interface Product {
   id: string;
@@ -180,9 +181,9 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
               <div className="flex items-start gap-3">
                 <Truck className="h-5 w-5 text-primary mt-0.5" />
                 <div>
-                  <p className="font-medium">Fast Delivery</p>
+                  <p className="font-medium">Countrywide Delivery</p>
                   <p className="text-sm text-muted-foreground">
-                    1-2 business days within Nairobi
+                    1-2 business days within Nairobi, countrywide at a cost, or free pickup in Nairobi CBD
                   </p>
                 </div>
               </div>
@@ -360,8 +361,9 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
                         />
                       </div>
                       <div>
-                        <p className="text-sm">Location</p>
-                        <p className="text-xs text-muted-foreground">Nairobi, Kenya</p>
+                        <p className="text-sm">Pickup Location</p>
+                        <p className="text-xs text-muted-foreground">{STORE.pickupLocation}, {STORE.city}</p>
+                        <p className="text-xs text-primary">{STORE.deliveryNote}</p>
                       </div>
                     </motion.div>
                   </div>

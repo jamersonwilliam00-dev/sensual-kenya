@@ -14,6 +14,8 @@ import { motion } from 'framer-motion';
 import { Button } from './ui/button';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { IMAGES } from '../config/images';
+import { COUPLES_FILTER, isCouplesProduct } from '../lib/couples';
 
 interface CatalogProduct {
   id: string;
@@ -26,6 +28,7 @@ interface CatalogProduct {
   store: 'main' | 'lingerie';
   createdAt?: string;
   created_at?: string;
+  forCouples?: boolean;
 }
 
 interface HomePageProps {
@@ -36,12 +39,7 @@ interface HomePageProps {
   onViewProduct?: (productId: string) => void;
 }
 
-const categoryFallbacks = {
-  toys: 'https://images.unsplash.com/photo-1664347770836-03d04faa3c04?w=1100',
-  lingerie: 'https://images.unsplash.com/photo-1591079496752-a56c5474af3f?w=1100',
-  couples: 'https://images.unsplash.com/photo-1515377905703-c4788e51af15?w=1100',
-  accessories: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1100'
-};
+const categoryFallbacks = IMAGES.categories;
 
 function formatPrice(price: number) {
   return `KSh ${Number(price).toLocaleString()}`;
@@ -51,7 +49,6 @@ function getProductImage(product: CatalogProduct | undefined, fallback: string) 
   return product?.image || fallback;
 }
 
-const COUPLES_PATTERN = /couple|partner|for two|remote|app[- ]controlled|wearable|c[o0]ck ?ring|vibrating ring|bondage|restraint|game|massage/i;
 const ACCESSORIES_PATTERN = /accessor|lubric|lube|care|clean|massage oil|batter|charger|storage|condom/i;
 
 function productText(product: CatalogProduct) {
@@ -105,17 +102,17 @@ function ProductTile({
     <article className="group min-w-0">
       <button
         type="button"
-        className="relative block w-full overflow-hidden bg-[#f5f0ee] text-left"
+        className="homepage-image-frame relative block w-full overflow-hidden rounded bg-[#f5f0ee] text-left"
         onClick={() => onViewProduct?.(product.id)}
         aria-label={`View ${product.name}`}
       >
         <ImageWithFallback
-          src={product.image || categoryFallbacks.toys}
+          src={product.image}
           alt={product.name}
           className="homepage-product-image w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
         {label && (
-          <span className="absolute left-3 top-3 bg-white/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#292323] backdrop-blur">
+          <span className="homepage-label absolute left-3 top-3 rounded-sm bg-white/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#292323] backdrop-blur">
             {label}
           </span>
         )}
@@ -203,7 +200,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
   const available = products.filter((product) => product.inStock !== false);
   const mainProducts = available.filter((product) => product.store === 'main');
   const lingerieProducts = available.filter((product) => product.store === 'lingerie');
-  const couplesProducts = mainProducts.filter((product) => COUPLES_PATTERN.test(productText(product)));
+  const couplesProducts = mainProducts.filter(isCouplesProduct);
   const accessoryProducts = mainProducts.filter((product) => ACCESSORIES_PATTERN.test(productText(product)));
   const trendingProducts = available.slice(0, 10);
   const premiumPicks = [...available]
@@ -212,6 +209,9 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
   const newArrivals = [...available]
     .sort((a, b) => productTimestamp(b) - productTimestamp(a))
     .slice(0, 4);
+  const latestLingerie = [...lingerieProducts].sort((a, b) => productTimestamp(b) - productTimestamp(a));
+  // Full rows of four look tidier than a half-empty row
+  const newLingerie = latestLingerie.slice(0, latestLingerie.length >= 8 ? 8 : latestLingerie.length >= 4 ? 4 : latestLingerie.length);
   const heroProduct = mainProducts.find((product) => product.image) || available.find((product) => product.image);
   const couplesFeature = couplesProducts.find((product) => product.image) || couplesProducts[0];
 
@@ -226,13 +226,13 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
     return fallback;
   };
   const toysOnly = mainProducts.filter((product) => !couplesProducts.includes(product) && !accessoryProducts.includes(product));
-  const couplesCategory = dominantCategory(couplesProducts);
   const accessoriesCategory = dominantCategory(accessoryProducts);
   const categories = [
     {
       name: 'Sex Toys',
       detail: 'Find your new favourite',
       image: pickImage([...toysOnly, ...mainProducts], categoryFallbacks.toys),
+      fallback: categoryFallbacks.toys,
       destination: storeLink('main'),
       count: mainProducts.length,
       index: '01'
@@ -241,6 +241,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
       name: 'Lingerie',
       detail: 'Made to feel like you',
       image: pickImage(lingerieProducts, categoryFallbacks.lingerie),
+      fallback: categoryFallbacks.lingerie,
       destination: storeLink('lingerie'),
       count: lingerieProducts.length,
       index: '02'
@@ -249,6 +250,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
       name: "Couples' Products",
       detail: 'A little closer, together',
       image: pickImage([...couplesProducts, ...mainProducts], categoryFallbacks.couples),
+      fallback: categoryFallbacks.couples,
       destination: couplesProducts.length > 0 ? '#couples' : storeLink('main'),
       count: couplesProducts.length,
       index: '03'
@@ -257,6 +259,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
       name: 'Accessories',
       detail: 'The finishing touches',
       image: pickImage([...accessoryProducts, ...mainProducts], categoryFallbacks.accessories),
+      fallback: categoryFallbacks.accessories,
       destination: storeLink('main', accessoriesCategory),
       count: accessoryProducts.length,
       index: '04'
@@ -292,9 +295,9 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
   return (
     <main className="sk-home">
       <div className="sk-delivery-ribbon">
-        <span>✦ DISCREET DELIVERY ACROSS KENYA</span>
+        <span>✦ DELIVERY GUARANTEED COUNTRYWIDE</span>
         <span className="sk-ribbon-separator">|</span>
-        <span>SHOP WITH CONFIDENCE</span>
+        <span>📍 PICK UP: DYNAMIC MALL 5TH FLOOR ML212 (KIKWETU)</span>
       </div>
 
       <section className="sk-hero">
@@ -332,7 +335,8 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
               <div className="sk-hero-placeholder" aria-hidden="true" />
             ) : (
               <ImageWithFallback
-                src={getProductImage(heroProduct, categoryFallbacks.lingerie)}
+                src={getProductImage(heroProduct, IMAGES.hero)}
+                fallbackSrc={IMAGES.hero}
                 alt={heroProduct?.name || 'Sensual Kenya intimate wellness collection'}
                 className="sk-cover-image"
               />
@@ -390,7 +394,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
                 {loading ? (
                   <span className="sk-hero-placeholder sk-collection-placeholder" aria-hidden="true" />
                 ) : (
-                  <ImageWithFallback src={category.image} alt={`${category.name} collection`} className="sk-cover-image" />
+                  <ImageWithFallback src={category.image} fallbackSrc={category.fallback} alt={`${category.name} collection`} className="sk-cover-image" />
                 )}
                 <span className="sk-collection-copy">
                   <span className="sk-collection-index">{category.index}</span>
@@ -405,6 +409,34 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
           </div>
         </div>
       </section>
+
+      {newLingerie.length > 0 && (
+        <section className="sk-section sk-lingerie-section">
+          <div className="sk-container">
+            <div className="sk-section-heading">
+              <div>
+                <p className="sk-eyebrow">Just landed</p>
+                <h2>New in Lingerie</h2>
+              </div>
+              <button type="button" onClick={() => onNavigate('lingerie-store')} className="sk-text-link">
+                Shop all lingerie <ArrowRight className="ml-1 inline h-4 w-4" />
+              </button>
+            </div>
+            <p className="sk-subtext">Fresh lace, satin and sets, made to feel like you.</p>
+            <div className="sk-lingerie-grid">
+              {newLingerie.map((product, index) => (
+                <ProductTile
+                  key={`lingerie-${product.id}`}
+                  product={product}
+                  onAddToCart={onAddToCart}
+                  onViewProduct={onViewProduct}
+                  label={index < 4 ? 'New' : undefined}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="sk-section sk-products-section">
         <div className="sk-container">
@@ -450,7 +482,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
                     key={category.name}
                     onClick={() => openCollection(category.destination)}
                   >
-                    <ImageWithFallback src={category.image} alt={category.name} className="sk-cover-image" />
+                    <ImageWithFallback src={category.image} fallbackSrc={category.fallback} alt={category.name} className="sk-cover-image" />
                     <span>{category.name}</span>
                   </button>
                 ))}
@@ -470,10 +502,11 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
               <button
                 type="button"
                 className="sk-couples-feature"
-                onClick={() => onNavigate(storeLink('main', couplesCategory))}
+                onClick={() => onNavigate(storeLink('main', COUPLES_FILTER))}
               >
                 <ImageWithFallback
                   src={getProductImage(couplesFeature, categoryFallbacks.couples)}
+                  fallbackSrc={categoryFallbacks.couples}
                   alt={couplesFeature?.name || "Couples' products"}
                   className="sk-cover-image"
                 />
@@ -506,7 +539,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
           {[
             { icon: LockKeyhole, title: 'Discreet Packaging', copy: 'Plain, unmarked packaging for your complete privacy.' },
             { icon: ShieldCheck, title: 'Secure Payments', copy: 'Safe and secure M-Pesa payment processing.' },
-            { icon: Truck, title: 'Fast Delivery', copy: 'Reliable delivery across Kenya, wherever you are.' }
+            { icon: Truck, title: 'Countrywide Delivery', copy: 'Delivery guaranteed countrywide at a cost, or pick up at Dynamic Mall 5th Floor ML212 (Kikwetu). You are all welcome!' }
           ].map(({ icon: Icon, title, copy }) => (
             <div className="sk-trust-card" key={title}>
               <span className="sk-trust-icon"><Icon className="h-6 w-6" strokeWidth={1.7} /></span>
@@ -586,7 +619,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         .sk-hero-copy { padding:20px 0; }
         .sk-eyebrow { margin:0 0 12px; color:var(--sk-pink); font-size:10px; font-weight:700; letter-spacing:.19em; text-transform:uppercase; }
         .sk-glowing-heart { display:inline-block; margin-left:5px; font-size:15px; filter:drop-shadow(0 0 5px rgba(235,31,64,.85)); }
-        .sk-hero h1,.sk-section-heading h2,.sk-blog-section h2,.sk-contact-section h2 { margin:0; color:var(--sk-ink); font-family:Georgia,'Times New Roman',serif; }
+        .sk-hero h1,.sk-section-heading h2,.sk-blog-section h2,.sk-contact-section h2 { margin:0; color:var(--sk-ink); font-family:var(--font-display); }
         .sk-hero h1 { max-width:600px; font-size:clamp(38px,5vw,62px); line-height:1.07; letter-spacing:-.045em; }
         .sk-hero h1 em { color:var(--sk-pink); font-style:normal; }
         .sk-hero-description { max-width:490px; margin:17px 0 24px; color:var(--sk-muted); font-size:14px; line-height:1.75; }
@@ -621,7 +654,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         .sk-collection-card:after { position:absolute; content:""; inset:0; border:1px solid #ffffff35; border-radius:8px; pointer-events:none; }
         .sk-collection-copy { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; padding:19px; color:white; background:linear-gradient(0deg,rgba(28,12,22,.82),rgba(28,12,22,.02) 78%); }
         .sk-collection-index { position:absolute; top:15px; left:16px; font-size:10px; font-weight:700; letter-spacing:.16em; color:#fffC; }
-        .sk-collection-title { margin-bottom:6px; font-family:Georgia,'Times New Roman',serif; font-size:21px; }
+        .sk-collection-title { margin-bottom:6px; font-family:var(--font-display); font-size:21px; }
         .sk-collection-detail { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#fffD; }
         .sk-products-section { background:linear-gradient(110deg,#fff,#fff7f9); }
         .sk-products-section .sk-section-heading { margin-bottom:18px; }
@@ -657,7 +690,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         .sk-couples-feature .sk-cover-image { position:absolute; inset:0; }
         .sk-couples-feature-copy { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; gap:10px; padding:28px; background:linear-gradient(0deg,rgba(26,10,19,.9),rgba(26,10,19,.05) 70%); color:#fff; }
         .sk-couples-feature-copy .sk-eyebrow { margin:0; color:#f3a9c5; }
-        .sk-couples-title { font-family:Georgia,'Times New Roman',serif; font-size:clamp(26px,3vw,36px); letter-spacing:-.03em; line-height:1.1; }
+        .sk-couples-title { font-family:var(--font-display); font-size:clamp(26px,3vw,36px); letter-spacing:-.03em; line-height:1.1; }
         .sk-couples-text { max-width:360px; color:#ffffffc7; font-size:13px; line-height:1.65; }
         .sk-couples-cta { display:inline-flex; align-items:center; gap:8px; width:max-content; margin-top:6px; padding:11px 18px; border-radius:5px; background:#fff; color:var(--sk-pink); font-size:12px; font-weight:700; transition:transform .2s; }
         .sk-couples-feature:hover .sk-couples-cta { transform:translateX(3px); }
@@ -667,6 +700,9 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
         .sk-couples-section .homepage-product-price { color:#ffd3e2; }
         .sk-couples-section .homepage-cart-button { border-color:#ffffff40; color:#fff; }
         .sk-home .homepage-product-image { border-radius:4px; }
+        .sk-lingerie-section { background:linear-gradient(180deg,#fff5f8,#fff); }
+        .sk-lingerie-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:26px 18px; }
+        .dark .sk-lingerie-section { background:linear-gradient(180deg,#160d12,#0d0a0c); }
         .sk-trust-section { padding:45px 0; background:linear-gradient(110deg,#fff0f4,#f9e4ec); }
         .sk-trust-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
         .sk-trust-card { padding:22px 18px; border:1px solid #f1dce5; border-radius:9px; background:#ffffffad; text-align:center; }
@@ -717,6 +753,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
           .sk-trust-card p { align-self:start; }
           .sk-featured-grid { grid-template-columns:1fr; gap:34px; }
           .sk-couples-grid { grid-template-columns:1fr; gap:24px; }
+          .sk-lingerie-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 12px; }
           .sk-couples-feature { min-height:300px; }
           .sk-couples-feature-copy { padding:20px; }
           .sk-small-product-grid { gap:20px 12px; }
@@ -724,6 +761,26 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
           .sk-blog-section h2 { font-size:26px; }
           .sk-contact-content { align-items:flex-start; flex-direction:column; gap:18px; }
         }
+        .dark .sk-home { --sk-pink:#f06aa0; --sk-hot:#ff8fbb; --sk-blush:#21121a; --sk-ink:#f8eef2; --sk-muted:#bba4b0; --sk-line:#3a2530; background:#0d0a0c; }
+        .dark .sk-delivery-ribbon { background:#1a0f15; border-bottom:1px solid #2c1a23; }
+        .dark .sk-hero { background:radial-gradient(circle at 85% 15%,#5a1d3a 0,transparent 40%),linear-gradient(110deg,#140b10,#24111b); }
+        .dark .sk-hero:before,.dark .sk-hero:after { border-color:#6b2a48; }
+        .dark .sk-hero h1,.dark .sk-section-heading h2,.dark .sk-blog-section h2,.dark .sk-contact-section h2 { color:var(--sk-ink); }
+        .dark .sk-hero-photo { background:linear-gradient(135deg,#3b1228,#24111b,#5e1838); box-shadow:0 18px 40px #00000066; }
+        .dark .sk-featured-product,.dark .sk-rating-strip,.dark .sk-carousel-button,.dark .sk-trust-icon { background:#1a1116; color:var(--sk-ink); }
+        .dark .sk-rating-strip { border-color:var(--sk-line); }
+        .dark .sk-carousel-button { border-color:var(--sk-line); box-shadow:0 2px 10px #0006; }
+        .dark .sk-products-section,.dark .sk-blog-section { background:linear-gradient(110deg,#0d0a0c,#160d12); }
+        .dark .sk-trust-section { background:linear-gradient(110deg,#1a0f15,#24111b); }
+        .dark .sk-trust-card { border-color:#3a2530; background:#140c10cc; }
+        .dark .sk-featured-sections { background:#0d0a0c; }
+        .dark .sk-contact-section { background:#1a0f15; }
+        .dark .sk-collection-card { box-shadow:0 10px 25px #0000004d; }
+        .dark .sk-home .homepage-image-frame { background:#1a1116; }
+        .dark .sk-home .homepage-label { background:#1a1116e6; color:var(--sk-ink); }
+        .dark .sk-hero-placeholder,.dark .sk-skeleton-image,.dark .sk-skeleton-line { background:linear-gradient(100deg,#1d1218 30%,#2a1a22 50%,#1d1218 70%); background-size:300% 100%; }
+        .dark .sk-collection-count { background:#1a1116d9; color:var(--sk-ink); }
+        .dark .sk-button-primary { background:linear-gradient(135deg,#e0558c,#a32a5c)!important; }
         @media(prefers-reduced-motion:reduce) { .sk-home *, .sk-home *:before, .sk-home *:after { scroll-behavior:auto!important; transition-duration:.01ms!important; } }
       `}</style>
     </main>
