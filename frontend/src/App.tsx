@@ -15,6 +15,7 @@ import { Toaster } from './components/ui/sonner';
 import { toast } from 'sonner@2.0.3';
 import { MessageCircle, Heart, Star, Sparkles, Package, Shield } from 'lucide-react';
 import { Button } from './components/ui/button';
+import { STORE } from './config/payment';
 
 interface CartItem {
   id: string;
@@ -544,7 +545,10 @@ export default function App() {
                 Delivery
               </h4>
               <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                Discreet delivery across Kenya. Rates based on location and distance.
+                {STORE.deliveryNote}. Rates based on location and distance.
+              </p>
+              <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                📍 Pick up at {STORE.pickupLocation}, {STORE.city}. {STORE.welcome}
               </p>
               <div className="flex gap-2">
                 <Shield className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />

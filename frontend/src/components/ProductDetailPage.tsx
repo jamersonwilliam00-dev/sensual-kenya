@@ -8,6 +8,7 @@ import { Separator } from './ui/separator';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { toast } from 'sonner@2.0.3';
+import { STORE } from '../config/payment';
 
 interface Product {
   id: string;
@@ -360,8 +361,9 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
                         />
                       </div>
                       <div>
-                        <p className="text-sm">Location</p>
-                        <p className="text-xs text-muted-foreground">Nairobi, Kenya</p>
+                        <p className="text-sm">Pickup Location</p>
+                        <p className="text-xs text-muted-foreground">{STORE.pickupLocation}, {STORE.city}</p>
+                        <p className="text-xs text-primary">{STORE.deliveryNote}</p>
                       </div>
                     </motion.div>
                   </div>

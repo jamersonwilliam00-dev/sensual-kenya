@@ -292,9 +292,9 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
   return (
     <main className="sk-home">
       <div className="sk-delivery-ribbon">
-        <span>✦ DISCREET DELIVERY ACROSS KENYA</span>
+        <span>✦ DELIVERY GUARANTEED COUNTRYWIDE</span>
         <span className="sk-ribbon-separator">|</span>
-        <span>SHOP WITH CONFIDENCE</span>
+        <span>📍 PICK UP: DYNAMIC MALL 5TH FLOOR ML212 (KIKWETU)</span>
       </div>
 
       <section className="sk-hero">
@@ -506,7 +506,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
           {[
             { icon: LockKeyhole, title: 'Discreet Packaging', copy: 'Plain, unmarked packaging for your complete privacy.' },
             { icon: ShieldCheck, title: 'Secure Payments', copy: 'Safe and secure M-Pesa payment processing.' },
-            { icon: Truck, title: 'Fast Delivery', copy: 'Reliable delivery across Kenya, wherever you are.' }
+            { icon: Truck, title: 'Countrywide Delivery', copy: 'Delivery guaranteed countrywide at a cost, or pick up at Dynamic Mall 5th Floor ML212 (Kikwetu). You are all welcome!' }
           ].map(({ icon: Icon, title, copy }) => (
             <div className="sk-trust-card" key={title}>
               <span className="sk-trust-icon"><Icon className="h-6 w-6" strokeWidth={1.7} /></span>

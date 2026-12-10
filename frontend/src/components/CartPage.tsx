@@ -6,7 +6,7 @@ import { Separator } from './ui/separator';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { RegionSelector } from './RegionSelector';
 import { Badge } from './ui/badge';
-import { PAYMENT } from '../config/payment';
+import { PAYMENT, STORE } from '../config/payment';
 
 interface CartItem {
   id: string;
@@ -140,7 +140,7 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout }: Cart
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Delivery</span>
                   <span>
-                    {deliveryCharge > 0 ? `KSh ${deliveryCharge.toLocaleString()}` : 'Select location'}
+                    {!deliveryLocation ? 'Select location' : deliveryCharge === 0 ? 'FREE' : `KSh ${deliveryCharge.toLocaleString()}`}
                   </span>
                 </div>
                 <Separator />
@@ -155,6 +155,11 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout }: Cart
                 <div className="p-3 bg-primary/10 rounded-lg text-center text-sm">
                   <p className="text-muted-foreground">Pay via {PAYMENT.method}</p>
                   <p className="text-2xl font-semibold tracking-wide text-primary my-1">{PAYMENT.number}</p>
+                </div>
+                <div className="p-3 rounded-lg border border-primary/20 text-center text-xs text-muted-foreground space-y-1">
+                  <p>📍 Pick up at <span className="font-semibold text-foreground">{STORE.pickupLocation}</span>, {STORE.city}</p>
+                  <p className="font-semibold uppercase tracking-wide text-primary">{STORE.deliveryNote}</p>
+                  <p>{STORE.welcome}</p>
                 </div>
               </CardContent>
               <CardFooter className="flex-col gap-3">

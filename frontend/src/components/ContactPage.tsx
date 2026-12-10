@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
-import { PAYMENT } from '../config/payment';
+import { PAYMENT, STORE } from '../config/payment';
 
 interface ContactPageProps {
   onShowAdminAuth?: () => void;
@@ -35,8 +35,8 @@ export function ContactPage({ onShowAdminAuth }: ContactPageProps) {
     },
     {
       icon: MapPin,
-      title: 'Location',
-      content: 'Nairobi, Kenya',
+      title: 'Pickup Location',
+      content: `${STORE.pickupLocation}, ${STORE.city}`,
       action: null
     }
   ];
