@@ -359,7 +359,7 @@ export function HomePage({ onNavigate, onAddToCart, onViewProduct }: HomePagePro
       <section className="sk-rating-strip">
         <div className="sk-container sk-rating-content">
           <span className="sk-stars" aria-label="5 stars">★★★★★</span>
-          <strong>Loved by 10,000+ customers</strong>
+          <strong>Loved by 1,021 customers</strong>
           <span>Your privacy and comfort come first</span>
         </div>
       </section>
