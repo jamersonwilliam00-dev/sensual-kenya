@@ -108,9 +108,16 @@ export function Footer({ onNavigate }: FooterProps) {
                   +254 112 327 141
                 </a>
               </li>
-              <li className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-primary" />
-                {HOURS.summary}
+              <li className="flex items-start gap-2">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>
+                  {HOURS.days.map((d) => (
+                    <span key={d.day} className="block">
+                      {d.day.replace('Monday – Friday', 'Mon–Fri').replace('Saturday', 'Sat').replace('Sunday', 'Sun')}: {d.hours}
+                    </span>
+                  ))}
+                  <span className="mt-1 block text-xs">WhatsApp answered 24/7</span>
+                </span>
               </li>
               <li className="flex items-center gap-2">
                 <Wallet className="h-4 w-4 text-primary" />

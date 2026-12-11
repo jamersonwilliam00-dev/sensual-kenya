@@ -19,11 +19,11 @@ export const STORE = {
 // When the shop is open and orders are handled. WhatsApp is answered any time.
 export const HOURS = {
   days: [
-    { day: 'Monday – Friday', hours: '8 AM – CLOSE_TBC' },
+    { day: 'Monday – Friday', hours: '8 AM – 7 PM' },
     { day: 'Saturday', hours: '9 AM – 4 PM' },
     { day: 'Sunday', hours: 'Closed' },
   ],
   // One line, e.g. for the footer and the FAQ
-  summary: 'Mon–Fri 8 AM – CLOSE_TBC, Sat 9 AM – 4 PM, Sun closed',
+  summary: 'Mon–Fri 8 AM – 7 PM, Sat 9 AM – 4 PM, Sun closed',
   whatsapp: 'WhatsApp answered 24/7. Orders are handled during shop hours.',
 };
