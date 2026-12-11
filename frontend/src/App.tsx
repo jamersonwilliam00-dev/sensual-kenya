@@ -22,6 +22,7 @@ import { Button } from './components/ui/button';
 import { STORE } from './config/payment';
 import { cartLineId } from './lib/product';
 import { setPageMeta } from './lib/seo';
+import { shouldReloadForUpdate, watchForUpdates } from './lib/version';
 import { Route, currentRoute, pathFor, upgradeLegacyHash, isAdminAddress, adminPath } from './lib/routes';
 import { api, loadSignedIn, openAdminPanel, takeGoogleReturn, type Customer } from './lib/account';
 import { createClient } from './utils/supabase/client';
@@ -125,6 +126,10 @@ export default function App() {
       if (path !== window.location.pathname + window.location.search) {
         window.history.pushState(null, '', path);
       }
+      if (shouldReloadForUpdate()) {
+        // A newer version of the site is out: reload this page once the cart has been saved
+        window.setTimeout(() => window.location.reload(), 300);
+      }
     }
     window.scrollTo({ top: 0 });
   };
@@ -198,6 +203,7 @@ export default function App() {
     }
 
     // Old browser-only accounts were never real; clear them.
+    watchForUpdates();
     localStorage.removeItem('sensual-kenya-user');
     localStorage.removeItem('sensual-kenya-user-token');
 

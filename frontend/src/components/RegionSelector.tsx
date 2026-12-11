@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { PickupMtaaniSelector } from './PickupMtaaniSelector';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
-import { DELIVERY_OPTIONS, formatCharge } from '../config/delivery';
+import { DELIVERY_GROUPS, DELIVERY_OPTIONS, formatCharge } from '../config/delivery';
 
 // Checked once per page load: is Pickup Mtaani configured on the server?
 let pickupMtaaniStatus: Promise<boolean> | null = null;
@@ -20,7 +20,7 @@ function isPickupMtaaniEnabled() {
 }
 
 interface RegionSelectorProps {
-  /** Called with the fee and a description such as "Rider in Nairobi, up to 9 km – Kilimani, near Yaya" */
+  /** Called with the fee and a description such as "Rider, under 10 km – Kilimani, near Yaya" ('' while the area is missing) */
   onSelect: (charge: number, region: string) => void;
   selectedRegion?: string;
 }
@@ -29,12 +29,12 @@ const PICKUP_MTAANI = 'pickup-mtaani';
 
 /** Delivery choice as a short list: tick one, then say where it is going. */
 export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps) {
-  const initial = DELIVERY_OPTIONS.find((option) => selectedRegion?.startsWith(option.label));
+  const initial = DELIVERY_OPTIONS.find((option) => selectedRegion?.startsWith(option.order));
   const [choice, setChoice] = useState<string | null>(
     selectedRegion?.startsWith('Pickup Mtaani') ? PICKUP_MTAANI : initial?.id ?? null
   );
   const [address, setAddress] = useState(
-    initial && selectedRegion ? selectedRegion.slice(initial.label.length).replace(/^ – /, '') : ''
+    initial && selectedRegion ? selectedRegion.slice(initial.order.length).replace(/^ – /, '') : ''
   );
   const [pickupMtaaniEnabled, setPickupMtaaniEnabled] = useState(false);
 
@@ -54,13 +54,13 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
   useEffect(() => {
     if (!selected) return;
     const place = address.trim();
-    if (!selected.needsAddress) onSelect(selected.charge, selected.label);
-    else if (place.length >= 3) onSelect(selected.charge, `${selected.label} – ${place}`);
+    if (!selected.needsAddress) onSelect(selected.charge, selected.order);
+    else if (place.length >= 3) onSelect(selected.charge, `${selected.order} – ${place}`);
     else onSelect(selected.charge, '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [choice, address]);
 
-  const row = (id: string, label: string, detail: string, price: string) => {
+  const row = (id: string, label: string, price: string) => {
     const active = choice === id;
     return (
       <li key={id}>
@@ -69,22 +69,19 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
           role="radio"
           aria-checked={active}
           onClick={() => setChoice(id)}
-          className={`flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition ${
-            active ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:border-primary/40 hover:bg-muted/40'
+          className={`flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition ${
+            active ? 'bg-primary/10 font-medium' : 'hover:bg-muted/50'
           }`}
         >
           <span
-            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
               active ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/40'
             }`}
           >
             {active && <Check className="h-3 w-3" strokeWidth={3} />}
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium leading-snug">{label}</span>
-            <span className="block text-xs text-muted-foreground">{detail}</span>
-          </span>
-          <span className={`shrink-0 text-sm font-semibold ${price === 'Free' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
+          <span className="min-w-0 flex-1 leading-snug">{label}</span>
+          <span className={`shrink-0 tabular-nums ${price === 'Free' ? 'font-semibold text-emerald-600 dark:text-emerald-400' : ''}`}>
             {price}
           </span>
         </button>
@@ -101,11 +98,22 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <ul role="radiogroup" aria-label="Delivery option" className="space-y-2">
-          {DELIVERY_OPTIONS.map((option) => row(option.id, option.label, option.detail, formatCharge(option)))}
-          {pickupMtaaniEnabled &&
-            row(PICKUP_MTAANI, 'Pickup Mtaani agent', 'Collect from an agent near you, countrywide', 'Varies')}
-        </ul>
+        <div role="radiogroup" aria-label="Delivery option" className="space-y-4">
+          {DELIVERY_GROUPS.map((group) => (
+            <div key={group.id}>
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary">{group.title}</p>
+              {group.note && <p className="text-xs text-muted-foreground">{group.note}</p>}
+              <ul className="mt-1.5 divide-y overflow-hidden rounded-xl border">
+                {DELIVERY_OPTIONS.filter((option) => option.group === group.id).map((option) =>
+                  row(option.id, option.label, formatCharge(option))
+                )}
+                {group.id === 'collect' &&
+                  pickupMtaaniEnabled &&
+                  row(PICKUP_MTAANI, 'A Pickup Mtaani agent near you', 'varies')}
+              </ul>
+            </div>
+          ))}
+        </div>
 
         {choice === PICKUP_MTAANI && <PickupMtaaniSelector onSelect={onSelect} selectedRegion={selectedRegion} />}
 
