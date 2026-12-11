@@ -60,7 +60,7 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [choice, address]);
 
-  const row = (id: string, label: string, note: string, price: string) => {
+  const row = (id: string, label: string, note: string, price: string, disabled = false) => {
     const active = choice === id;
     return (
       <li key={id}>
@@ -68,9 +68,11 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
           type="button"
           role="radio"
           aria-checked={active}
+          aria-disabled={disabled}
+          disabled={disabled}
           onClick={() => setChoice(id)}
           className={`flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition ${
-            active ? 'bg-primary/10 font-medium' : 'hover:bg-muted/50'
+            disabled ? 'cursor-not-allowed opacity-50' : active ? 'bg-primary/10 font-medium' : 'hover:bg-muted/50'
           }`}
         >
           <span
@@ -103,8 +105,9 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
       <CardContent className="space-y-4">
         <ul role="radiogroup" aria-label="Delivery option" className="divide-y overflow-hidden rounded-xl border">
           {DELIVERY_OPTIONS.map((option) => row(option.id, option.label, option.note, formatCharge(option)))}
-          {pickupMtaaniEnabled &&
-            row(PICKUP_MTAANI, 'Pickup Mtaani agent', 'Collect from an agent near you', 'varies')}
+          {pickupMtaaniEnabled
+            ? row(PICKUP_MTAANI, 'Pickup Mtaani agent', 'Collect from an agent near you, countrywide', 'varies')
+            : row(PICKUP_MTAANI, 'Pickup Mtaani agent', 'Countrywide pickup points', 'Coming soon', true)}
         </ul>
 
         {choice === PICKUP_MTAANI && <PickupMtaaniSelector onSelect={onSelect} selectedRegion={selectedRegion} />}

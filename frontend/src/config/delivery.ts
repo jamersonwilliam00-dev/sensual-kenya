@@ -26,6 +26,14 @@ export const DELIVERY_OPTIONS: DeliveryOption[] = [
     needsAddress: false,
   },
   {
+    id: 'cbd',
+    label: 'Drop-off within Nairobi CBD',
+    note: 'Anywhere in town',
+    order: 'CBD drop-off',
+    charge: 100,
+    needsAddress: true,
+  },
+  {
     id: 'rider-9',
     label: 'Rider, Nairobi (under 10 km)',
     note: 'Pay the rider on arrival',
