@@ -12,7 +12,7 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react';
-import { PAYMENT, STORE } from '../config/payment';
+import { HOURS, PAYMENT, STORE } from '../config/payment';
 
 const WHATSAPP = 'https://wa.me/254112327141';
 const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Dynamic Mall, Nairobi CBD')}`;
@@ -110,7 +110,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </li>
               <li className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-primary" />
-                9 AM – 9 PM EAT
+                {HOURS.summary}
               </li>
               <li className="flex items-center gap-2">
                 <Wallet className="h-4 w-4 text-primary" />

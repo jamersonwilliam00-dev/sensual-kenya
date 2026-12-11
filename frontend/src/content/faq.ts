@@ -5,7 +5,7 @@
  * config/, so changing a price or the M-Pesa number there updates this too.
  */
 import { DELIVERY_OPTIONS, formatCharge } from '../config/delivery';
-import { PAYMENT, STORE } from '../config/payment';
+import { HOURS, PAYMENT, STORE } from '../config/payment';
 
 export const WHATSAPP_DISPLAY = '+254 112 327 141';
 
@@ -64,6 +64,10 @@ export const FAQ: FaqItem[] = [
   {
     question: 'Can I return or exchange a product?',
     answer: `No. We do not accept returns, refunds or exchanges. Every product is checked for quality before it is sent. If you have a question about a product, message us on WhatsApp at ${WHATSAPP_DISPLAY} before you order.`,
+  },
+  {
+    question: 'What are your opening hours?',
+    answer: `The shop is open ${HOURS.summary}. ${HOURS.whatsapp}`,
   },
   {
     question: 'How do I contact Sensual Kenya?',
