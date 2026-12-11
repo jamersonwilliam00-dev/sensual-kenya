@@ -1,4 +1,5 @@
 import { pathFor } from '../lib/routes';
+import { setPageMeta } from '../lib/seo';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Calendar, Clock, Heart, Search, Share2, Sparkles, PenLine } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
@@ -69,6 +70,17 @@ export function BlogPage({ onNavigate, onAddToCart, onViewProduct, initialArticl
   }, [initialArticleId]);
 
   const selected = posts.find((post) => post.id === selectedId) ?? null;
+
+  // The article's own title and summary for search results and shared links
+  useEffect(() => {
+    if (!selected) return;
+    setPageMeta({
+      title: selected.title,
+      description: selected.excerpt,
+      path: pathFor({ section: 'blog', article: selected.id }),
+      image: postCover(selected, products).src,
+    });
+  }, [selected, products]);
 
   const openArticle = (id: string) => onNavigate(`blog?article=${encodeURIComponent(id)}`);
 
