@@ -21,7 +21,7 @@ import { MessageCircle, Heart, Star, Sparkles, Package, Shield } from 'lucide-re
 import { Button } from './components/ui/button';
 import { STORE } from './config/payment';
 import { cartLineId } from './lib/product';
-import { parseHash, hashFor, type Route } from './lib/routes';
+import { Route, currentRoute, pathFor, upgradeLegacyHash, isAdminAddress, adminPath } from './lib/routes';
 import { api, loadSignedIn, openAdminPanel, takeGoogleReturn, type Customer } from './lib/account';
 import { createClient } from './utils/supabase/client';
 
@@ -41,11 +41,13 @@ interface CartItem {
 const lineOf = (item: CartItem) => item.lineId ?? item.id;
 
 
-const SECRET_ADMIN_PATH = import.meta.env.VITE_ADMIN_PATH;
 
 export default function App() {
   // The page shown comes from the address bar, so refresh and shared links keep it.
-  const [initialRoute] = useState(() => parseHash(window.location.hash));
+  const [initialRoute] = useState(() => {
+    upgradeLegacyHash();
+    return currentRoute();
+  });
   const [currentSection, setSection] = useState(initialRoute?.section ?? 'home');
   const [storeCategory, setStoreCategory] = useState<string | null>(initialRoute?.category ?? null);
   const [blogArticle, setBlogArticle] = useState<string | null>(initialRoute?.article ?? null);
@@ -71,9 +73,9 @@ export default function App() {
     };
     applyRoute(route);
     if (name !== 'admin-panel') {
-      const hash = hashFor(route);
-      if (hash !== window.location.hash) {
-        window.history.pushState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
+      const path = pathFor(route);
+      if (path !== window.location.pathname + window.location.search) {
+        window.history.pushState(null, '', path);
       }
     }
     window.scrollTo({ top: 0 });
@@ -82,7 +84,8 @@ export default function App() {
   // Back / Forward and links typed into the address bar
   useEffect(() => {
     const onHashChange = () => {
-      const route = parseHash(window.location.hash);
+      upgradeLegacyHash();
+      const route = currentRoute();
       if (route) {
         applyRoute(route);
         window.scrollTo({ top: 0 });
@@ -111,9 +114,7 @@ export default function App() {
   // 🔒 Listen for URL hash changes to detect secret admin URL
   useEffect(() => {
     const handleHashChange = () => {
-      const hash = window.location.hash.slice(2); // Remove "#/" prefix
-      
-      if (hash === SECRET_ADMIN_PATH) {
+      if (isAdminAddress()) {
         // Admin panel URL detected
         if (adminToken) {
           setCurrentSection('admin-panel');
@@ -132,9 +133,11 @@ export default function App() {
     handleHashChange();
 
     // Listen for hash changes
+    window.addEventListener('popstate', handleHashChange);
     window.addEventListener('hashchange', handleHashChange);
-    
+
     return () => {
+      window.removeEventListener('popstate', handleHashChange);
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, [adminToken]);
@@ -193,7 +196,7 @@ export default function App() {
   const adminLoginExpired = () => {
     localStorage.removeItem('sensual-kenya-admin');
     setAdminToken(null);
-    if (window.location.hash.slice(2) === SECRET_ADMIN_PATH) {
+    if (isAdminAddress()) {
       setAuthMode('admin');
       setShowAuth(true);
     }
@@ -287,7 +290,7 @@ export default function App() {
         setAdminToken(token);
         setCurrentSection('admin-panel');
         // Update URL to reflect admin panel access
-        window.location.hash = `/${SECRET_ADMIN_PATH}`;
+        if (!isAdminAddress()) window.history.pushState(null, '', adminPath());
         toast.success('Admin access granted');
       } else {
         const error = await response.json();
@@ -305,7 +308,6 @@ export default function App() {
     await createClient().auth.signOut();
     setUserData(null);
     setCurrentSection('home');
-    window.location.hash = '';
     toast.success('Logged out successfully');
   };
 
@@ -314,7 +316,6 @@ export default function App() {
     await createClient().auth.signOut();
     setAdminToken(null);
     setCurrentSection('home');
-    window.location.hash = ''; // Clear admin URL
     toast.success('Admin logged out successfully');
   };
 
@@ -345,7 +346,6 @@ export default function App() {
         setAuthMode('admin');
         setShowAuth(true);
         setCurrentSection('home');
-        window.location.hash = '';
         return null;
       }
       return <AdminPanel accessToken={adminToken} onLogout={handleAdminLogout} />;
@@ -492,7 +492,7 @@ export default function App() {
         isAdmin={!!adminToken}
         onAdminClick={() => {
           setCurrentSection('admin-panel');
-          window.location.hash = `/${SECRET_ADMIN_PATH}`;
+          if (!isAdminAddress()) window.history.pushState(null, '', adminPath());
         }}
         onShowAuth={handleShowUserAuth}
         isUserLoggedIn={!!userData}
