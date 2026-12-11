@@ -9,6 +9,7 @@ import { Badge } from './ui/badge';
 import { PAYMENT, STORE } from '../config/payment';
 import { productArt } from '../config/images';
 import { PurchaseConsent } from './legal/PurchaseConsent';
+import { newOrderRef, recordOrder, type Customer } from '../lib/account';
 
 interface CartItem {
   id: string;
@@ -29,9 +30,10 @@ interface CartPageProps {
   onRemove: (id: string) => void;
   onCheckout: (deliveryInfo: { charge: number; location: string; total: number }) => void;
   onNavigate?: (section: string) => void;
+  customer?: Customer | null;
 }
 
-export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavigate }: CartPageProps) {
+export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavigate, customer }: CartPageProps) {
   const [deliveryCharge, setDeliveryCharge] = useState<number>(0);
   const [deliveryLocation, setDeliveryLocation] = useState<string>('');
 
@@ -55,11 +57,25 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
       return;
     }
 
-    const message = `Hi! I'd like to place an order:\n\n${items
+    const ref = newOrderRef();
+    const who = customer
+      ? `\n\nName: ${customer.profile.name}${customer.profile.phone ? `\nPhone: ${customer.profile.phone}` : ''}`
+      : '';
+    const message = `Hi! I'd like to place an order (ref ${ref}):\n\n${items
       .map(item => `${item.name}${item.color ? ` (${item.color})` : ''} x${item.quantity} - KSh ${(item.price * item.quantity).toLocaleString()}`)
-      .join('\n')}\n\nSubtotal: KSh ${subtotal.toLocaleString()}\nDelivery (${deliveryLocation}): KSh ${deliveryCharge.toLocaleString()}\n\nTotal: KSh ${total.toLocaleString()}\n\nPayment by ${PAYMENT.summary}`;
+      .join('\n')}\n\nSubtotal: KSh ${subtotal.toLocaleString()}\nDelivery (${deliveryLocation}): KSh ${deliveryCharge.toLocaleString()}\n\nTotal: KSh ${total.toLocaleString()}${who}\n\nPayment by ${PAYMENT.summary}`;
     
     window.open(`https://wa.me/254112327141?text=${encodeURIComponent(message)}`, '_blank');
+    recordOrder({
+      ref,
+      source: 'cart',
+      items: items.map(({ id, name, price, quantity, color }) => ({ id, name, price, quantity, color })),
+      deliveryFee: deliveryCharge,
+      location: deliveryLocation,
+      customerName: customer?.profile.name,
+      phone: customer?.profile.phone,
+      email: customer?.email,
+    });
   };
 
   if (items.length === 0) {

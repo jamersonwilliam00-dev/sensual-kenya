@@ -123,6 +123,52 @@ async function requireAdmin(request: Request) {
   return { authorized: true, user };
 }
 
+function isAdminUser(user: any) {
+  return (
+    user?.app_metadata?.role === 'admin' ||
+    (!!user?.email && adminEmails().includes(String(user.email).toLowerCase()))
+  );
+}
+
+// ==================== CUSTOMERS ====================
+// A customer's profile lives at customer:<auth user id>.
+const customerKey = (id: string) => `customer:${id}`;
+
+function cleanText(value: unknown, max: number) {
+  // React escapes text when showing it, so just drop angle brackets and control characters.
+  return typeof value === 'string'
+    ? value.replace(/[<>\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
+    : '';
+}
+
+function cleanPhone(value: unknown) {
+  return typeof value === 'string' ? value.replace(/[^\d+ ]/g, '').trim().slice(0, 20) : '';
+}
+
+async function loadCustomer(user: any) {
+  const saved = await kv.get(customerKey(user.id));
+  return {
+    name: saved?.name ?? user.user_metadata?.name ?? '',
+    phone: saved?.phone ?? '',
+    location: saved?.location ?? '',
+    createdAt: saved?.createdAt ?? user.created_at,
+  };
+}
+
+async function ordersForUser(userId: string) {
+  const all = await kv.getByPrefix('orders:');
+  return (all || [])
+    .filter((order: any) => order?.userId === userId)
+    .sort((a: any, b: any) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+/** Signed-in shop customer (not an admin). */
+async function requireCustomer(request: Request) {
+  const user = await getUser(request);
+  if (!user) return { user: null, error: 'Please log in again', status: 401 as const };
+  return { user, error: null, status: 200 as const };
+}
+
 // Helper to track analytics
 async function trackEvent(eventType: string, data: any) {
   try {
@@ -184,62 +230,192 @@ function sanitize(input: string): string {
 app.post('/make-server-afd25991/signup', async (c) => {
   try {
     const body = await c.req.json();
-    const { email, password, name } = body;
-    
-    console.log('Signup request for:', email);
-    
-    // Validate input
+    const email = String(body.email ?? '').trim().toLowerCase();
+    const password = String(body.password ?? '');
+    const name = cleanText(body.name, 80);
+    const phone = cleanPhone(body.phone);
+
     if (!email || !password || !name) {
-      const missing = [];
-      if (!email) missing.push('email');
-      if (!password) missing.push('password');
-      if (!name) missing.push('name');
-      console.log('Missing fields:', missing);
-      return c.json({ error: `Missing required fields: ${missing.join(', ')}` }, 400);
+      return c.json({ error: 'Please enter your name, email and a password' }, 400);
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return c.json({ error: 'Please enter a valid email address' }, 400);
+    }
+    if (password.length < 8) {
+      return c.json({ error: 'Password must be at least 8 characters' }, 400);
+    }
+    if (body.ageConfirmed !== true) {
+      return c.json({ error: 'You must be 18 or older to open an account' }, 400);
     }
 
     // Admin accounts are never created through public sign-up.
-    if (adminEmails().includes(String(email).trim().toLowerCase())) {
+    if (adminEmails().includes(email)) {
       return c.json({ error: 'This email cannot be used to sign up' }, 403);
     }
-    
-    // Sanitize name
-    const sanitizedName = sanitize(name);
-    
-    console.log('Creating user with email:', email);
-    
+
     const { data, error } = await supabase.auth.admin.createUser({
       email,
       password,
-      user_metadata: { 
-        name: sanitizedName,
-        role: 'user' // Default role is 'user', not 'admin'
-      },
-      email_confirm: true // Auto-confirm since email server not configured
+      user_metadata: { name },
+      // There is no email service set up, so accounts are confirmed straight away.
+      email_confirm: true,
     });
 
     if (error) {
-      console.log('Supabase auth.admin.createUser error:', error.message, error);
-      
-      // If user already exists, that's actually okay
-      if (error.message.includes('already registered') || error.message.includes('User already registered')) {
-        console.log('User already exists - returning success');
-        return c.json({ success: true, message: 'User already exists' });
+      if (/already (been )?registered|already exists/i.test(error.message)) {
+        return c.json({ error: 'An account with this email already exists. Please log in instead.' }, 409);
       }
-      
-      return c.json({ error: error.message }, 400);
+      console.log('Signup error:', error.message);
+      return c.json({ error: 'Could not create the account. Please try again.' }, 400);
     }
 
-    console.log('User created successfully:', data.user?.email);
+    await kv.set(customerKey(data.user.id), {
+      name,
+      phone,
+      location: '',
+      createdAt: new Date().toISOString(),
+      ageConfirmedAt: new Date().toISOString(),
+    });
+    await trackEvent('user_signup', {});
 
-    // Track signup
-    await trackEvent('user_signup', { email, name: sanitizedName });
-
-    return c.json({ success: true, user: data.user });
+    return c.json({ success: true });
   } catch (error: any) {
-    console.log('Signup exception:', error.message, error);
-    return c.json({ error: error.message || String(error) }, 500);
+    console.log('Signup exception:', error?.message);
+    return c.json({ error: 'Could not create the account. Please try again.' }, 500);
   }
+});
+
+// ============ CUSTOMER ACCOUNT ROUTES ============
+
+app.get('/make-server-afd25991/me', async (c) => {
+  const { user, error, status } = await requireCustomer(c.req.raw);
+  if (!user) return c.json({ error }, status);
+  return c.json({ email: user.email, isAdmin: isAdminUser(user), profile: await loadCustomer(user) });
+});
+
+app.put('/make-server-afd25991/me', async (c) => {
+  const { user, error, status } = await requireCustomer(c.req.raw);
+  if (!user) return c.json({ error }, status);
+  const body = await c.req.json();
+  const current = await loadCustomer(user);
+  const name = cleanText(body.name, 80) || current.name;
+  const profile = {
+    ...current,
+    name,
+    phone: body.phone === undefined ? current.phone : cleanPhone(body.phone),
+    location: body.location === undefined ? current.location : cleanText(body.location, 120),
+    updatedAt: new Date().toISOString(),
+  };
+  await kv.set(customerKey(user.id), profile);
+  if (name !== user.user_metadata?.name) {
+    await supabase.auth.admin.updateUserById(user.id, { user_metadata: { ...user.user_metadata, name } });
+  }
+  return c.json({ success: true, profile });
+});
+
+app.get('/make-server-afd25991/me/orders', async (c) => {
+  const { user, error, status } = await requireCustomer(c.req.raw);
+  if (!user) return c.json({ error }, status);
+  return c.json({ orders: await ordersForUser(user.id) });
+});
+
+// Everything we hold about the customer, as a download
+app.get('/make-server-afd25991/me/export', async (c) => {
+  const { user, error, status } = await requireCustomer(c.req.raw);
+  if (!user) return c.json({ error }, status);
+  return c.json({
+    exportedAt: new Date().toISOString(),
+    account: { email: user.email, createdAt: user.created_at, lastSignIn: user.last_sign_in_at },
+    profile: await loadCustomer(user),
+    orders: await ordersForUser(user.id),
+  });
+});
+
+// Deletes the account and profile. Past orders stay in the shop's records but are unlinked
+// from the account and stripped of the email address.
+app.delete('/make-server-afd25991/me', async (c) => {
+  const { user, error, status } = await requireCustomer(c.req.raw);
+  if (!user) return c.json({ error }, status);
+  if (isAdminUser(user)) return c.json({ error: 'Admin accounts cannot be deleted here' }, 403);
+  await deleteCustomer(user.id);
+  return c.json({ success: true });
+});
+
+async function deleteCustomer(userId: string) {
+  const orders = await ordersForUser(userId);
+  for (const order of orders) {
+    const { userId: _u, accountEmail: _e, ...rest } = order;
+    await kv.set(order.id, { ...rest, accountDeleted: true });
+  }
+  await kv.del(customerKey(userId));
+  const { error } = await supabase.auth.admin.deleteUser(userId);
+  if (error) throw error;
+}
+
+// ============ ADMIN: CUSTOMERS ============
+
+app.get('/make-server-afd25991/admin/customers', async (c) => {
+  const { authorized, error, status } = await requireAdmin(c.req.raw);
+  if (!authorized) return c.json({ error }, status);
+
+  const users: any[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const { data, error: listError } = await supabase.auth.admin.listUsers({ page, perPage: 200 });
+    if (listError) return c.json({ error: listError.message }, 500);
+    users.push(...data.users);
+    if (data.users.length < 200) break;
+  }
+
+  const orders = (await kv.getByPrefix('orders:')) || [];
+  const customers = await Promise.all(
+    users
+      .filter((user) => !isAdminUser(user))
+      .map(async (user) => {
+        const profile = await loadCustomer(user);
+        const mine = orders.filter((order: any) => order?.userId === user.id);
+        return {
+          id: user.id,
+          email: user.email,
+          ...profile,
+          lastSignIn: user.last_sign_in_at,
+          orderCount: mine.length,
+          totalSpent: mine
+            .filter((order: any) => order.status !== 'cancelled')
+            .reduce((sum: number, order: any) => sum + (Number(order.total) || 0), 0),
+        };
+      })
+  );
+  customers.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return c.json({ customers });
+});
+
+// Customer password emails can't be sent yet (no email service), so the admin can
+// set a temporary password and send it to the customer on WhatsApp.
+app.post('/make-server-afd25991/admin/customers/:id/temporary-password', async (c) => {
+  const { authorized, error, status } = await requireAdmin(c.req.raw);
+  if (!authorized) return c.json({ error }, status);
+  const id = c.req.param('id');
+  const { data, error: getError } = await supabase.auth.admin.getUserById(id);
+  if (getError || !data.user) return c.json({ error: 'Customer not found' }, 404);
+  if (isAdminUser(data.user)) return c.json({ error: 'Not for admin accounts' }, 403);
+
+  const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const password = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
+  const { error: updateError } = await supabase.auth.admin.updateUserById(id, { password });
+  if (updateError) return c.json({ error: updateError.message }, 500);
+  return c.json({ success: true, password });
+});
+
+app.delete('/make-server-afd25991/admin/customers/:id', async (c) => {
+  const { authorized, error, status } = await requireAdmin(c.req.raw);
+  if (!authorized) return c.json({ error }, status);
+  const id = c.req.param('id');
+  const { data, error: getError } = await supabase.auth.admin.getUserById(id);
+  if (getError || !data.user) return c.json({ error: 'Customer not found' }, 404);
+  if (isAdminUser(data.user)) return c.json({ error: 'Not for admin accounts' }, 403);
+  await deleteCustomer(id);
+  return c.json({ success: true });
 });
 
 // ============ PRODUCTS ROUTES ============
@@ -373,40 +549,60 @@ app.post('/make-server-afd25991/categories/:store', async (c) => {
 
 // ============ ORDERS ROUTES ============
 
-// Create order - PUBLIC (customers can place orders)
+// Create order - PUBLIC. Called when a customer sends their order on WhatsApp, so the
+// shop has a record of it. If the customer is logged in, the order joins their account.
 app.post('/make-server-afd25991/orders', async (c) => {
   try {
-    const order = await c.req.json();
-    
-    // Validate order
-    validateInput(order, ['customerName', 'phone', 'total']);
-    
-    // Sanitize customer data
-    if (order.customerName) order.customerName = sanitize(order.customerName);
-    if (order.notes) order.notes = sanitize(order.notes);
-    
-    const id = `orders:${Date.now()}`;
-    
-    const orderData = {
-      ...order,
+    const body = await c.req.json();
+
+    const items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
+    const cleanItems = items
+      .map((item: any) => ({
+        id: cleanText(item?.id, 80),
+        name: cleanText(item?.name, 200),
+        color: cleanText(item?.color, 60) || undefined,
+        price: Math.max(0, Number(item?.price) || 0),
+        quantity: Math.min(99, Math.max(1, Math.floor(Number(item?.quantity) || 1))),
+      }))
+      .filter((item: any) => item.name);
+    if (cleanItems.length === 0) return c.json({ error: 'Order has no items' }, 400);
+
+    const ref = typeof body.ref === 'string' && /^SK-[A-Z0-9]{4,12}$/.test(body.ref) ? body.ref : null;
+    if (!ref) return c.json({ error: 'Invalid order reference' }, 400);
+
+    const subtotal = cleanItems.reduce((sum: number, item: any) => sum + item.price * item.quantity, 0);
+    const deliveryFee = Math.max(0, Number(body.deliveryFee) || 0);
+
+    // A logged-in customer's token links the order to their account.
+    const user = await getUser(c.req.raw);
+    const linked = user && !isAdminUser(user);
+
+    const id = `orders:${Date.now()}:${ref}`;
+    const order = {
       id,
+      ref,
+      source: body.source === 'cart' ? 'cart' : 'checkout',
       status: 'pending',
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      customerName: cleanText(body.customerName, 80),
+      phone: cleanPhone(body.phone),
+      email: cleanText(body.email, 120),
+      location: cleanText(body.location, 120),
+      notes: cleanText(body.notes, 500),
+      items: cleanItems,
+      subtotal,
+      deliveryFee,
+      total: subtotal + deliveryFee,
+      ...(linked ? { userId: user.id, accountEmail: user.email } : {}),
     };
-    
-    await kv.set(id, orderData);
-    
-    // Track order creation
-    await trackEvent('order_created', { 
-      orderId: id, 
-      amount: order.total,
-      items: order.items?.length || 0
-    });
-    
-    return c.json({ success: true, orderId: id });
+
+    await kv.set(id, order);
+    await trackEvent('order_created', { orderId: id, amount: order.total, items: cleanItems.length });
+
+    return c.json({ success: true, orderId: id, ref });
   } catch (error) {
     console.log('Error creating order:', error);
-    return c.json({ error: String(error) }, 500);
+    return c.json({ error: 'Could not save the order' }, 500);
   }
 });
 
@@ -418,8 +614,10 @@ app.get('/make-server-afd25991/orders', async (c) => {
       return c.json({ error }, status);
     }
 
-    const orders = await kv.getByPrefix('orders:');
-    return c.json({ orders: orders || [] });
+    const orders = ((await kv.getByPrefix('orders:')) || []).sort((a: any, b: any) =>
+      String(b.createdAt).localeCompare(String(a.createdAt))
+    );
+    return c.json({ orders });
   } catch (error) {
     console.log('Error fetching orders:', error);
     return c.json({ error: String(error) }, 500);
@@ -435,12 +633,17 @@ app.patch('/make-server-afd25991/orders/:id', async (c) => {
     }
 
     const id = c.req.param('id');
-    const updates = await c.req.json();
+    const body = await c.req.json();
     const order = await kv.get(id);
     
     if (!order) {
       return c.json({ error: 'Order not found' }, 404);
     }
+
+    const STATUSES = ['pending', 'confirmed', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'];
+    const updates: Record<string, string> = {};
+    if (STATUSES.includes(body.status)) updates.status = body.status;
+    if (typeof body.adminNote === 'string') updates.adminNote = cleanText(body.adminNote, 500);
     
     const updatedOrder = {
       ...order,

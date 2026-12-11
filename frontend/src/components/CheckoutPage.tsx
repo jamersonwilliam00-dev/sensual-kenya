@@ -13,6 +13,7 @@ import { toast } from 'sonner@2.0.3';
 import { PAYMENT } from '../config/payment';
 import { productArt } from '../config/images';
 import { PurchaseConsent } from './legal/PurchaseConsent';
+import { newOrderRef, recordOrder, type Customer } from '../lib/account';
 
 interface Product {
   id: string;
@@ -26,13 +27,14 @@ interface Product {
 interface CheckoutPageProps {
   product: Product;
   onBack: () => void;
+  customer?: Customer | null;
 }
 
-export function CheckoutPage({ product, onBack }: CheckoutPageProps) {
+export function CheckoutPage({ product, onBack, customer }: CheckoutPageProps) {
   const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    email: '',
+    name: customer?.profile.name ?? '',
+    phone: customer?.profile.phone ?? '',
+    email: customer?.email ?? '',
     location: '',
     additionalNotes: ''
   });
@@ -66,10 +68,12 @@ export function CheckoutPage({ product, onBack }: CheckoutPageProps) {
     }
 
     setIsProcessing(true);
+    const ref = newOrderRef();
 
     // Create WhatsApp message
     const message = `
 🛍️ *New Order from Sensual Kenya*
+🔖 *Order ref:* ${ref}
 
 📦 *Product:* ${product.name}${product.color ? `\n🎨 *Colour:* ${product.color}` : ''}
 💰 *Price:* KSh ${product.price.toLocaleString()}
@@ -90,11 +94,21 @@ ${formData.additionalNotes || 'None'}
 
     const whatsappUrl = `https://wa.me/254112327141?text=${encodeURIComponent(message)}`;
     
-    setTimeout(() => {
-      window.open(whatsappUrl, '_blank');
-      toast.success('Redirecting to WhatsApp...');
-      setIsProcessing(false);
-    }, 500);
+    // Opened straight from the click so phones don't block it as a pop-up.
+    window.open(whatsappUrl, '_blank');
+    recordOrder({
+      ref,
+      source: 'checkout',
+      items: [{ id: product.id, name: product.name, price: product.price, quantity: 1, color: product.color }],
+      deliveryFee: deliveryFee ?? 0,
+      customerName: formData.name,
+      phone: formData.phone,
+      email: formData.email,
+      location: formData.location,
+      notes: formData.additionalNotes,
+    });
+    toast.success(`Order ${ref} sent to WhatsApp`);
+    setIsProcessing(false);
   };
 
   return (

@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Package, FileText, Settings, LogOut, BarChart3, RefreshCw, ShoppingBag, Newspaper, Sparkles, Clock } from 'lucide-react';
+import { AdminOrders } from './admin/AdminOrders';
+import { AdminCustomers } from './admin/AdminCustomers';
+import { Plus, Edit, Trash2, Package, FileText, Settings, LogOut, BarChart3, RefreshCw, ShoppingBag, Newspaper, Sparkles, Clock, Users } from 'lucide-react';
 import { Button } from './ui/button';
 import { AnalyticsDashboard } from './AnalyticsDashboard';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -409,7 +411,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
 
         <Tabs defaultValue="analytics" className="w-full">
           <div className="flex justify-between items-center mb-4">
-            <TabsList className="grid grid-cols-5 w-auto">
+            <TabsList className="grid grid-cols-6 w-auto">
               <TabsTrigger value="analytics" className="gap-2">
                 <BarChart3 className="h-4 w-4" />
                 <span className="hidden sm:inline">Analytics</span>
@@ -421,6 +423,10 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
               <TabsTrigger value="orders" className="gap-2">
                 <ShoppingBag className="h-4 w-4" />
                 <span className="hidden sm:inline">Orders</span>
+              </TabsTrigger>
+              <TabsTrigger value="customers" className="gap-2">
+                <Users className="h-4 w-4" />
+                <span className="hidden sm:inline">Customers</span>
               </TabsTrigger>
               <TabsTrigger value="blog" className="gap-2">
                 <Newspaper className="h-4 w-4" />
@@ -562,53 +568,11 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
                 Track and manage customer orders
               </p>
             </div>
-            {orders.length === 0 ? (
-              <Card>
-                <CardContent className="p-8 text-center text-muted-foreground">
-                  No orders yet
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                {orders.map((order) => (
-                  <Card key={order.id}>
-                    <CardContent className="p-4">
-                      <div className="flex justify-between items-start mb-4">
-                        <div>
-                          <p className="text-sm text-muted-foreground">Order ID</p>
-                          <p className="text-xs">{order.id}</p>
-                        </div>
-                        <Select
-                          value={order.status}
-                          onValueChange={(status) => updateOrderStatus(order.id, status)}
-                        >
-                          <SelectTrigger className="w-32">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="pending">Pending</SelectItem>
-                            <SelectItem value="processing">Processing</SelectItem>
-                            <SelectItem value="shipped">Shipped</SelectItem>
-                            <SelectItem value="delivered">Delivered</SelectItem>
-                            <SelectItem value="cancelled">Cancelled</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      {order.items && (
-                        <div className="space-y-1 text-sm">
-                          {order.items.map((item: any, i: number) => (
-                            <p key={i}>{item.name} x{item.quantity}</p>
-                          ))}
-                        </div>
-                      )}
-                      {order.total && (
-                        <p className="text-primary mt-2">Total: KSh {order.total.toLocaleString()}</p>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
+            <AdminOrders orders={orders} onStatusChange={updateOrderStatus} />
+          </TabsContent>
+
+          <TabsContent value="customers" className="space-y-4">
+            <AdminCustomers accessToken={accessToken} />
           </TabsContent>
 
           {/* Blog Tab */}

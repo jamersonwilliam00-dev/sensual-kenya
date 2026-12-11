@@ -6,7 +6,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { toast } from 'sonner@2.0.3';
 import { motion } from "framer-motion";
-import { User, Mail, Lock, Sparkles, Heart } from 'lucide-react';
+import { User, Mail, Lock, Sparkles, Heart, Phone } from 'lucide-react';
+import { Checkbox } from './ui/checkbox';
+import { API, loadCustomer } from '../lib/account';
+import { publicAnonKey } from '../utils/supabase/info';
 
 interface AuthDialogProps {
   open: boolean;
@@ -25,6 +28,11 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [userPassword, setUserPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [tab, setTab] = useState<'login' | 'register'>('login');
+  const [showForgot, setShowForgot] = useState(false);
 
   // Emails a link for choosing a (new) password. The same message is shown
   // whether or not the email has an account.
@@ -94,93 +102,68 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
     }
   };
 
-  // User registration handler
+  // Customer sign-up: the server creates the account, then we log straight in.
   const handleUserRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (userPassword.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+    if (userPassword !== confirmPassword) {
+      toast.error('The two passwords do not match');
+      return;
+    }
+    if (!ageConfirmed) {
+      toast.error('You must be 18 or older to open an account');
+      return;
+    }
     setLoading(true);
-
     try {
-      // Create user account (store in localStorage for demo)
-      const userData = {
-        email,
-        name,
-        createdAt: Date.now(),
-        token: btoa(`user:${email}:${Date.now()}`)
-      };
-      
-      // Store user data
-      localStorage.setItem('sensual-kenya-user', JSON.stringify(userData));
-      localStorage.setItem('sensual-kenya-user-token', userData.token);
-      
-      toast.success(`Welcome, ${name}! Your account has been created.`);
-      
-      // Reset form
-      setEmail('');
-      setName('');
-      setUserPassword('');
-      
-      onOpenChange(false);
-      onSuccess(userData);
+      const res = await fetch(`${API}/signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${publicAnonKey}` },
+        body: JSON.stringify({ name, email: email.trim(), phone, password: userPassword, ageConfirmed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 409) setTab('login');
+        throw new Error(data.error || 'Could not create the account');
+      }
+      await signIn(email.trim(), userPassword, `Welcome, ${name}! Your account is ready.`);
     } catch (error: any) {
-      console.error('Registration error:', error);
-      toast.error('Registration failed. Please try again.');
+      toast.error(error.message || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  // User login handler
+  const signIn = async (loginEmail: string, loginPassword: string, welcome?: string) => {
+    const { createClient } = await import('../utils/supabase/client');
+    const { error } = await createClient().auth.signInWithPassword({
+      email: loginEmail,
+      password: loginPassword,
+    });
+    if (error) throw new Error('Wrong email or password');
+    const customer = await loadCustomer();
+    if (!customer) throw new Error('Could not open your account. Please try again.');
+    toast.success(welcome ?? `Welcome back, ${customer.profile.name || 'friend'}!`);
+    setEmail('');
+    setName('');
+    setPhone('');
+    setUserPassword('');
+    setConfirmPassword('');
+    onOpenChange(false);
+    onSuccess(customer);
+  };
+
   const handleUserLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
-      // Check if user exists (demo - just check localStorage)
-      const storedUser = localStorage.getItem('sensual-kenya-user');
-      
-      if (storedUser) {
-        const userData = JSON.parse(storedUser);
-        
-        if (userData.email === email) {
-          // Update token
-          const newToken = btoa(`user:${email}:${Date.now()}`);
-          userData.token = newToken;
-          
-          localStorage.setItem('sensual-kenya-user', JSON.stringify(userData));
-          localStorage.setItem('sensual-kenya-user-token', newToken);
-          
-          toast.success(`Welcome back, ${userData.name}!`);
-          
-          setEmail('');
-          setUserPassword('');
-          
-          onOpenChange(false);
-          onSuccess(userData);
-        } else {
-          throw new Error('Invalid email or password. Please check your credentials.');
-        }
-      } else {
-        // No user found - gracefully redirect to registration without throwing error
-        toast.error('No account found with this email. Please register first!', {
-          duration: 4000,
-        });
-        
-        // Auto-switch to register tab after a brief delay
-        setTimeout(() => {
-          const registerTab = document.querySelector('[value="register"]') as HTMLButtonElement;
-          if (registerTab) {
-            registerTab.click();
-          }
-        }, 1000);
-        
-        // Return early to prevent error logging
-        setLoading(false);
-        return;
-      }
+      await signIn(email.trim(), userPassword);
     } catch (error: any) {
-      // Only log actual authentication errors
-      console.error('Login error:', error);
       toast.error(error.message || 'Login failed. Please try again.');
+      setUserPassword('');
     } finally {
       setLoading(false);
     }
@@ -257,11 +240,11 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
           </motion.div>
           <DialogTitle className="text-center">Welcome to Sensual Kenya</DialogTitle>
           <DialogDescription className="text-center">
-            Create an account or login to access your dashboard, post blogs, and view your orders.
+            Log in or create an account to follow your orders and save your details for faster checkout.
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="login" className="w-full">
+        <Tabs value={tab} onValueChange={(value) => setTab(value as 'login' | 'register')} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="login">Login</TabsTrigger>
             <TabsTrigger value="register">Register</TabsTrigger>
@@ -311,9 +294,27 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
                   </>
                 )}
               </Button>
-              <p className="text-xs text-center text-muted-foreground">
-                Don't have an account? Switch to the Register tab above.
-              </p>
+              <div className="text-center text-xs text-muted-foreground space-y-2">
+                <button type="button" className="text-primary hover:underline" onClick={() => setShowForgot(!showForgot)}>
+                  Forgot your password?
+                </button>
+                {showForgot && (
+                  <p className="rounded-md bg-primary/5 p-3 text-left leading-relaxed">
+                    Message us on{' '}
+                    <a href="https://wa.me/254112327141?text=Hi%2C%20I%20forgot%20my%20Sensual%20Kenya%20account%20password" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
+                      WhatsApp
+                    </a>{' '}
+                    from the number on your account and we'll send you a temporary password. You can change
+                    it in your account afterwards.
+                  </p>
+                )}
+                <p>
+                  New here?{' '}
+                  <button type="button" className="text-primary hover:underline" onClick={() => setTab('register')}>
+                    Create an account
+                  </button>
+                </p>
+              </div>
             </form>
           </TabsContent>
 
@@ -322,7 +323,7 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
               <div>
                 <Label className="flex items-center gap-2">
                   <User className="h-4 w-4 text-primary" />
-                  Nickname
+                  Name
                 </Label>
                 <Input
                   type="text"
@@ -347,18 +348,52 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
               </div>
               <div>
                 <Label className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-primary" />
+                  Phone (optional)
+                </Label>
+                <Input
+                  type="tel"
+                  placeholder="07XX XXX XXX"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  autoComplete="tel"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">Used for delivery and to help if you forget your password.</p>
+              </div>
+              <div>
+                <Label className="flex items-center gap-2">
                   <Lock className="h-4 w-4 text-primary" />
                   Password
                 </Label>
                 <Input
                   type="password"
-                  placeholder="Create a password"
+                  placeholder="At least 8 characters"
                   value={userPassword}
                   onChange={(e) => setUserPassword(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={8}
+                  autoComplete="new-password"
                 />
               </div>
+              <div>
+                <Label className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-primary" />
+                  Confirm password
+                </Label>
+                <Input
+                  type="password"
+                  placeholder="Type it again"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                />
+              </div>
+              <label className="flex cursor-pointer items-start gap-3 rounded-md border border-primary/20 bg-primary/5 p-3 text-sm">
+                <Checkbox checked={ageConfirmed} onCheckedChange={(v) => setAgeConfirmed(v === true)} className="mt-0.5" />
+                <span>I confirm I am <span className="font-semibold">18 years or older</span>.</span>
+              </label>
               <Button 
                 type="submit" 
                 className="w-full gap-2" 
@@ -379,7 +414,7 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
         </Tabs>
 
         <p className="text-xs text-center text-muted-foreground mt-4">
-          By creating an account, you agree to our terms of service and privacy policy.
+          Your details are only used for your orders and account. You can download or delete them any time from your account.
         </p>
       </DialogContent>
     </Dialog>
