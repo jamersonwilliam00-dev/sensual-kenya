@@ -1,0 +1,118 @@
+import { createClient } from '../utils/supabase/client';
+import { projectId, publicAnonKey } from '../utils/supabase/info';
+
+export const API = `https://${projectId}.supabase.co/functions/v1/make-server-afd25991`;
+
+export interface CustomerProfile {
+  name: string;
+  phone: string;
+  location: string;
+  createdAt?: string;
+}
+
+export interface Customer {
+  email: string;
+  profile: CustomerProfile;
+}
+
+export interface OrderItem {
+  id?: string;
+  name: string;
+  price: number;
+  quantity: number;
+  color?: string;
+}
+
+export interface Order {
+  id: string;
+  ref: string;
+  status: string;
+  createdAt: string;
+  source?: string;
+  customerName?: string;
+  phone?: string;
+  email?: string;
+  location?: string;
+  notes?: string;
+  items: OrderItem[];
+  subtotal?: number;
+  deliveryFee?: number;
+  total: number;
+  userId?: string;
+  accountEmail?: string;
+  accountDeleted?: boolean;
+  adminNote?: string;
+}
+
+export const ORDER_STATUSES: { value: string; label: string }[] = [
+  { value: 'pending', label: 'Sent on WhatsApp' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'processing', label: 'Packing' },
+  { value: 'shipped', label: 'On the way' },
+  { value: 'delivered', label: 'Delivered' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+
+export const statusLabel = (status: string) =>
+  ORDER_STATUSES.find((s) => s.value === status)?.label ?? status;
+
+/** The signed-in customer's access token, refreshed by Supabase when needed. */
+export async function accessToken(): Promise<string | null> {
+  const { data } = await createClient().auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+/** Calls the shop server as the signed-in customer (or as a guest). */
+export async function api<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = (await accessToken()) ?? publicAnonKey;
+  const res = await fetch(`${API}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(init.headers ?? {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  return data as T;
+}
+
+/** Loads the signed-in customer, or null for guests and admins. */
+export async function loadCustomer(): Promise<Customer | null> {
+  if (!(await accessToken())) return null;
+  try {
+    const me = await api<{ email: string; isAdmin: boolean; profile: CustomerProfile }>('/me');
+    return me.isAdmin ? null : { email: me.email, profile: me.profile };
+  } catch {
+    return null;
+  }
+}
+
+/** Short reference the customer and the shop can both quote, e.g. SK-7Q4M2X. */
+export function newOrderRef() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return `SK-${Array.from(bytes, (b) => chars[b % chars.length]).join('')}`;
+}
+
+/**
+ * Saves a copy of an order sent on WhatsApp, so it shows in the customer's account and the
+ * admin Orders tab. Never blocks the WhatsApp order: failures are only logged.
+ */
+export function recordOrder(order: {
+  ref: string;
+  source: 'cart' | 'checkout';
+  items: OrderItem[];
+  deliveryFee: number;
+  customerName?: string;
+  phone?: string;
+  email?: string;
+  location?: string;
+  notes?: string;
+}) {
+  api('/orders', { method: 'POST', body: JSON.stringify(order), keepalive: true }).catch((error) =>
+    console.warn('Order record not saved:', error)
+  );
+}

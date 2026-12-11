@@ -21,6 +21,8 @@ import { Button } from './components/ui/button';
 import { STORE } from './config/payment';
 import { cartLineId } from './lib/product';
 import { parseHash, hashFor, type Route } from './lib/routes';
+import { loadCustomer, type Customer } from './lib/account';
+import { createClient } from './utils/supabase/client';
 
 interface CartItem {
   id: string;
@@ -37,13 +39,6 @@ interface CartItem {
 
 const lineOf = (item: CartItem) => item.lineId ?? item.id;
 
-interface UserData {
-  email: string;
-  name: string;
-  createdAt: number;
-  token: string;
-  role?: string;
-}
 
 const SECRET_ADMIN_PATH = import.meta.env.VITE_ADMIN_PATH;
 
@@ -105,15 +100,9 @@ export default function App() {
   });
   
   const [adminToken, setAdminToken] = useState<string | null>(null);
-  // Read synchronously so a refreshed #/account page doesn't bounce to home.
-  const [userData, setUserData] = useState<UserData | null>(() => {
-    try {
-      const stored = localStorage.getItem('sensual-kenya-user');
-      return stored && localStorage.getItem('sensual-kenya-user-token') ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  });
+  // The logged-in shop customer (from their Supabase session), checked on load.
+  const [userData, setUserData] = useState<Customer | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<'user' | 'admin'>('user');
@@ -153,25 +142,24 @@ export default function App() {
       verifyAdminToken(storedAdminToken);
     }
 
-    // Check for existing user session
-    const storedUser = localStorage.getItem('sensual-kenya-user');
-    const storedToken = localStorage.getItem('sensual-kenya-user-token');
-    if (storedUser && storedToken) {
-      try {
-        const user = JSON.parse(storedUser);
-        setUserData(user);
-      } catch (error) {
-        console.error('Error loading user session:', error);
-        localStorage.removeItem('sensual-kenya-user');
-        localStorage.removeItem('sensual-kenya-user-token');
-      }
-    }
-    
+    // Old browser-only accounts were never real; clear them.
+    localStorage.removeItem('sensual-kenya-user');
+    localStorage.removeItem('sensual-kenya-user-token');
+
+    loadCustomer().then((customer) => {
+      setUserData(customer);
+      setAuthChecked(true);
+    });
+    const { data: listener } = createClient().auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') setUserData(null);
+    });
+
     // Load cart from localStorage
     const savedCart = localStorage.getItem('sensual-kenya-cart');
     if (savedCart) {
       setCartItems(JSON.parse(savedCart));
     }
+    return () => listener.subscription.unsubscribe();
   }, []);
 
   // 🔒 Verify admin token with backend
@@ -238,7 +226,7 @@ export default function App() {
     toast.info('Please complete your order via WhatsApp');
   };
 
-  const handleUserAuthSuccess = (user?: UserData) => {
+  const handleUserAuthSuccess = (user?: Customer) => {
     if (user) {
       setUserData(user);
       setCurrentSection('dashboard');
@@ -278,9 +266,8 @@ export default function App() {
     }
   };
 
-  const handleUserLogout = () => {
-    localStorage.removeItem('sensual-kenya-user');
-    localStorage.removeItem('sensual-kenya-user-token');
+  const handleUserLogout = async () => {
+    await createClient().auth.signOut();
     setUserData(null);
     setCurrentSection('home');
     window.location.hash = '';
@@ -289,6 +276,7 @@ export default function App() {
 
   const handleAdminLogout = async () => {
     localStorage.removeItem('sensual-kenya-admin');
+    await createClient().auth.signOut();
     setAdminToken(null);
     setCurrentSection('home');
     window.location.hash = ''; // Clear admin URL
@@ -330,6 +318,9 @@ export default function App() {
 
     // User Dashboard
     if (currentSection === 'dashboard') {
+      if (!authChecked) {
+        return <div className="min-h-[60vh] flex items-center justify-center text-muted-foreground">Opening your account…</div>;
+      }
       if (!userData) {
         handleShowUserAuth();
         setCurrentSection('home');
@@ -337,7 +328,8 @@ export default function App() {
       }
       return (
         <UserDashboard
-          user={userData}
+          customer={userData}
+          onCustomerChange={setUserData}
           onLogout={handleUserLogout}
           onNavigate={setCurrentSection}
         />
@@ -368,6 +360,7 @@ export default function App() {
       return (
         <CheckoutPage
           product={checkoutProduct}
+          customer={userData}
           onBack={() => {
             setCurrentSection('product-detail');
             setCheckoutProduct(null);
@@ -419,6 +412,7 @@ export default function App() {
             onRemove={handleRemoveFromCart}
             onCheckout={handleCheckout}
             onNavigate={setCurrentSection}
+            customer={userData}
           />
         );
       case 'blog':
