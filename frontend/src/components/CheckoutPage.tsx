@@ -12,6 +12,7 @@ import { RegionSelector } from './RegionSelector';
 import { toast } from 'sonner@2.0.3';
 import { PAYMENT } from '../config/payment';
 import { productArt } from '../config/images';
+import { PurchaseConsent } from './legal/PurchaseConsent';
 
 interface Product {
   id: string;
@@ -45,6 +46,8 @@ export function CheckoutPage({ product, onBack }: CheckoutPageProps) {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+
   const handleRegionSelect = (charge: number, region: string) => {
     setDeliveryFee(charge);
     setSelectedRegion(region);
@@ -55,6 +58,10 @@ export function CheckoutPage({ product, onBack }: CheckoutPageProps) {
     // Validate form
     if (!formData.name || !formData.phone || !selectedRegion) {
       toast.error('Please fill in all required fields and select a delivery location');
+      return;
+    }
+    if (!ageConfirmed) {
+      toast.error('Please confirm you are 18 or older');
       return;
     }
 
@@ -328,6 +335,8 @@ ${formData.additionalNotes || 'None'}
 
                 <Separator />
 
+                <PurchaseConsent checked={ageConfirmed} onChange={setAgeConfirmed} />
+
                 {/* Complete Order Button */}
                 <motion.div
                   whileHover={{ scale: 1.02 }}
@@ -340,10 +349,10 @@ ${formData.additionalNotes || 'None'}
                       background: 'linear-gradient(135deg, #ec4899 0%, #f472b6 100%)',
                     }}
                     onClick={handleCheckout}
-                    disabled={isProcessing || deliveryFee === null}
+                    disabled={isProcessing || deliveryFee === null || !ageConfirmed}
                   >
                     {/* Shimmer Effect */}
-                    {!isProcessing && deliveryFee !== null && (
+                    {!isProcessing && deliveryFee !== null && ageConfirmed && (
                       <motion.div
                         className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent"
                         animate={{
@@ -362,7 +371,9 @@ ${formData.additionalNotes || 'None'}
                         ? 'Processing...' 
                         : deliveryFee === null 
                           ? 'Select Delivery Location First'
-                          : 'Complete Order via WhatsApp'}
+                          : !ageConfirmed
+                            ? 'Confirm you are 18+ to order'
+                            : 'Complete Order via WhatsApp'}
                     </span>
                   </Button>
                 </motion.div>
