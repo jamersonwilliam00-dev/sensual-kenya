@@ -21,6 +21,7 @@ import { MessageCircle, Heart, Star, Sparkles, Package, Shield } from 'lucide-re
 import { Button } from './components/ui/button';
 import { STORE } from './config/payment';
 import { cartLineId } from './lib/product';
+import { setPageMeta } from './lib/seo';
 import { Route, currentRoute, pathFor, upgradeLegacyHash, isAdminAddress, adminPath } from './lib/routes';
 import { api, loadSignedIn, openAdminPanel, takeGoogleReturn, type Customer } from './lib/account';
 import { createClient } from './utils/supabase/client';
@@ -52,6 +53,53 @@ export default function App() {
   const [storeCategory, setStoreCategory] = useState<string | null>(initialRoute?.category ?? null);
   const [blogArticle, setBlogArticle] = useState<string | null>(initialRoute?.article ?? null);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(initialRoute?.productId ?? null);
+
+  // Title and description for search results, browser tabs and shared links.
+  // Product pages and articles set their own once they have loaded.
+  useEffect(() => {
+    const store = (name: string, about: string) =>
+      setPageMeta({
+        title: storeCategory ? `${storeCategory} | ${name}` : name,
+        description: storeCategory
+          ? `Shop ${storeCategory} at Sensual Kenya. ${about}`
+          : `${about} Discreet packaging and delivery across Nairobi, Mombasa and all of Kenya.`,
+      });
+    switch (currentSection) {
+      case 'product-detail':
+      case 'admin-panel':
+        return;
+      case 'blog':
+        if (blogArticle) return;
+        setPageMeta({
+          title: 'Journal: Guides, Stories & Gossip',
+          description: 'Honest guides on intimacy, wellness and pleasure, plus stories and gossip from the Sensual Kenya journal.',
+        });
+        return;
+      case 'main-store':
+        store('Adult Toys Kenya', 'Vibrators, couples toys, BDSM gear, games, lubes and condoms, all genuine and discreetly delivered.');
+        return;
+      case 'lingerie-store':
+        store('Lingerie Kenya', 'Sexy lingerie, robes, bodysuits and pajamas in sizes for every body.');
+        return;
+      case 'contact':
+        setPageMeta({ title: 'Contact Us', description: 'Talk to Sensual Kenya on WhatsApp or visit us. Friendly, private help with orders and products.' });
+        return;
+      case 'privacy':
+        setPageMeta({ title: 'Privacy Policy', description: 'How Sensual Kenya collects, uses and protects your personal information.' });
+        return;
+      case 'cart':
+        setPageMeta({ title: 'Your Cart', noindex: true });
+        return;
+      case 'checkout':
+        setPageMeta({ title: 'Checkout', noindex: true });
+        return;
+      case 'dashboard':
+        setPageMeta({ title: 'My Account', noindex: true });
+        return;
+      default:
+        setPageMeta({ path: '/' });
+    }
+  }, [currentSection, storeCategory, blogArticle]);
 
   const applyRoute = (route: Route) => {
     setStoreCategory(route.category ?? null);

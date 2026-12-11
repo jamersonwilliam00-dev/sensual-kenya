@@ -1,3 +1,5 @@
+import { setPageMeta, summary } from '../lib/seo';
+import { pathFor } from '../lib/routes';
 import { useState, useEffect } from 'react';
 import { Check, ChevronLeft, ChevronRight, PlayCircle } from 'lucide-react';
 import { ArrowLeft, ShoppingCart, Package, Shield, Truck, CreditCard, Mail, Phone, MapPin, MessageCircle, Sparkles } from 'lucide-react';
@@ -67,6 +69,19 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
       );
       const data = await response.json();
       setProduct(data.product);
+      if (data.product) {
+        const p = data.product;
+        const about = (summary(p.description, 120) || `${p.name} from Sensual Kenya`).replace(/[.!?…]*$/, '.');
+        const price = Number(p.price) ? ` KES ${Number(p.price).toLocaleString('en-KE')}.` : '';
+        setPageMeta({
+          title: p.name,
+          description: `${about}${price} Discreet delivery across Kenya.`,
+          path: pathFor({ section: 'product-detail', productId: p.id ?? productId }),
+          image: productImages(p)[0],
+        });
+      } else {
+        setPageMeta({ title: 'Product not found', noindex: true });
+      }
 
       // Fetch related products from same category
       if (data.product) {
