@@ -1,3 +1,4 @@
+import { BrandLogo } from './BrandLogo';
 import {
   ArrowRight,
   ArrowUp,
@@ -59,14 +60,9 @@ export function Footer({ onNavigate }: FooterProps) {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           {/* Brand */}
           <div>
-            <div className="mb-4 flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-                <Heart className="h-6 w-6 fill-primary text-primary" />
-              </span>
-              <div>
-                <p className="text-xl font-semibold text-primary">Sensual Kenya</p>
-                <p className="text-xs uppercase tracking-widest text-muted-foreground">Adult retail store</p>
-              </div>
+            <div className="mb-4">
+              <BrandLogo className="h-14" />
+              <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">Adult retail store</p>
             </div>
             <p className="mb-5 max-w-xs text-sm leading-relaxed text-muted-foreground">
               Kenya's trusted shop for intimate wellness, adult toys and lingerie. Real advice, honest
