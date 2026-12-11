@@ -2,8 +2,8 @@
 export function BrandLogo({ className = 'h-10' }: { className?: string }) {
   return (
     <>
-      <img src="/brand/logo-header-light.svg" alt="Sensual Kenya" className={`${className} w-auto dark:hidden`} />
-      <img src="/brand/logo-header-dark.svg" alt="Sensual Kenya" className={`${className} hidden w-auto dark:block`} />
+      <img src="/brand/logo-header-light.png" alt="Sensual Kenya" className={`${className} w-auto dark:hidden`} />
+      <img src="/brand/logo-header-dark.png" alt="Sensual Kenya" className={`${className} hidden w-auto dark:block`} />
     </>
   );
 }
