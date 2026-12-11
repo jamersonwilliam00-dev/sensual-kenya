@@ -82,13 +82,30 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
 
 /** Loads the signed-in customer, or null for guests and admins. */
 export async function loadCustomer(): Promise<Customer | null> {
-  if (!(await accessToken())) return null;
+  const me = await loadSignedIn();
+  return me && !me.isAdmin ? me.customer : null;
+}
+
+/** Who is signed in: a customer, the shop admin, or nobody. */
+export async function loadSignedIn(): Promise<{ isAdmin: boolean; customer: Customer; token: string } | null> {
+  const token = await accessToken();
+  if (!token) return null;
   try {
     const me = await api<{ email: string; isAdmin: boolean; profile: CustomerProfile }>('/me');
-    return me.isAdmin ? null : { email: me.email, profile: me.profile };
+    return { isAdmin: me.isAdmin, customer: { email: me.email, profile: me.profile }, token };
   } catch {
     return null;
   }
+}
+
+/**
+ * The admin signed in through the customer login (e.g. with Google): open the admin panel.
+ * Reloading lets the app verify the admin token the usual way.
+ */
+export function openAdminPanel(token: string) {
+  localStorage.setItem('sensual-kenya-admin', token);
+  window.location.hash = `/${import.meta.env.VITE_ADMIN_PATH}`;
+  window.location.reload();
 }
 
 /** Short reference the customer and the shop can both quote, e.g. SK-7Q4M2X. */
@@ -121,6 +138,8 @@ export function recordOrder(order: {
 // ---------- Google sign-in ----------
 
 const GOOGLE_PENDING = 'sensual-kenya-google-login';
+// Read before Supabase tidies the address bar: Google sign-in returns with #access_token=...
+const RETURNED_FROM_OAUTH = /[#&]access_token=/.test(window.location.hash);
 let googleCheck: Promise<boolean> | null = null;
 
 /** True once Google is switched on in Supabase (Authentication > Providers). */
@@ -147,7 +166,8 @@ export async function signInWithGoogle() {
 
 /** Whether the visitor has just come back from Google (read once). */
 export function takeGoogleReturn(): boolean {
-  const pending = sessionStorage.getItem(GOOGLE_PENDING) === '1';
+  // The flag is lost if the visitor started on sensualkenya.co.ke and came back to www.
+  const pending = sessionStorage.getItem(GOOGLE_PENDING) === '1' || RETURNED_FROM_OAUTH;
   sessionStorage.removeItem(GOOGLE_PENDING);
   return pending;
 }
