@@ -1,11 +1,15 @@
 import { STORE } from './payment';
 
-// Delivery choices shown in the cart and at checkout. Change prices and wording here.
+// Delivery choices in the cart and at checkout. Change prices and wording here.
+//   note: small line under the choice
+//   order: how the choice reads in the WhatsApp order
 //   needsAddress: ask where to deliver
+
 export interface DeliveryOption {
   id: string;
   label: string;
-  detail: string;
+  note: string;
+  order: string;
   charge: number;
   needsAddress: boolean;
   /** Shown as "from KSh …" because the final price is agreed with the rider */
@@ -15,29 +19,41 @@ export interface DeliveryOption {
 export const DELIVERY_OPTIONS: DeliveryOption[] = [
   {
     id: 'pickup',
-    label: 'Collect from our shop',
-    detail: `${STORE.pickupLocation}, ${STORE.city}`,
+    label: 'Pick up at our shop',
+    note: `${STORE.pickupLocation}, ${STORE.city}`,
+    order: 'Pick up at the shop',
     charge: 0,
     needsAddress: false,
   },
   {
+    id: 'cbd',
+    label: 'Drop-off within Nairobi CBD',
+    note: 'Anywhere in town',
+    order: 'CBD drop-off',
+    charge: 100,
+    needsAddress: true,
+  },
+  {
     id: 'rider-9',
-    label: 'Rider in Nairobi, up to 9 km',
-    detail: 'From the CBD · pay the rider on arrival',
+    label: 'Rider, Nairobi (under 10 km)',
+    note: 'Pay the rider on arrival',
+    order: 'Rider, under 10 km',
     charge: 400,
     needsAddress: true,
   },
   {
     id: 'rider-20',
-    label: 'Rider in Nairobi, 10–20 km',
-    detail: 'Pay the rider on arrival',
+    label: 'Rider, Nairobi (10–20 km)',
+    note: 'Pay the rider on arrival',
+    order: 'Rider, 10–20 km',
     charge: 500,
     needsAddress: true,
   },
   {
     id: 'rider-far',
     label: 'Rider, over 20 km',
-    detail: 'Price confirmed with the rider · pay on arrival',
+    note: 'Final price agreed with the rider',
+    order: 'Rider, over 20 km',
     charge: 800,
     from: true,
     needsAddress: true,
@@ -45,18 +61,20 @@ export const DELIVERY_OPTIONS: DeliveryOption[] = [
   {
     id: 'shuttle-nairobi',
     label: 'Shuttle parcel, Nairobi area',
-    detail: 'Collect at the shuttle office · pay before dispatch',
+    note: 'Pay before we send it',
+    order: 'Shuttle parcel, Nairobi',
     charge: 350,
     needsAddress: true,
   },
   {
     id: 'countrywide',
-    label: 'Parcel outside Nairobi',
-    detail: 'Courier or shuttle to your town · pay before dispatch',
+    label: 'Parcel to other towns',
+    note: 'Courier or shuttle · pay before we send it',
+    order: 'Parcel outside Nairobi',
     charge: 500,
     needsAddress: true,
   },
 ];
 
 export const formatCharge = (option: Pick<DeliveryOption, 'charge' | 'from'>) =>
-  option.charge === 0 ? 'Free' : `${option.from ? 'From ' : ''}KSh ${option.charge.toLocaleString()}`;
+  option.charge === 0 ? 'Free' : `${option.from ? 'from ' : ''}KSh ${option.charge.toLocaleString()}`;
