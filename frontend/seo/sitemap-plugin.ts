@@ -19,7 +19,7 @@ interface Entry {
   priority: string;
 }
 
-async function fetchList(path: string, key: string): Promise<any[]> {
+export async function fetchList(path: string, key: string): Promise<any[]> {
   try {
     const res = await fetch(`${API}${path}`, {
       headers: { Authorization: `Bearer ${publicAnonKey}` },
@@ -50,6 +50,7 @@ export async function buildSitemap(): Promise<string> {
     { path: pathFor({ section: 'main-store' }), priority: '0.9' },
     { path: pathFor({ section: 'lingerie-store' }), priority: '0.9' },
     { path: pathFor({ section: 'blog' }), priority: '0.7' },
+    { path: pathFor({ section: 'faq' }), priority: '0.7' },
     { path: pathFor({ section: 'contact' }), priority: '0.5' },
     { path: pathFor({ section: 'privacy' }), priority: '0.2' },
   ];

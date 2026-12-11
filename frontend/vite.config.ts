@@ -4,9 +4,10 @@
   import tailwindcss from '@tailwindcss/vite';
   import path from 'path';
   import { sitemap } from './seo/sitemap-plugin';
+  import { prerender } from './seo/prerender-plugin';
 
   export default defineConfig({
-    plugins: [react(), tailwindcss(), sitemap()],
+    plugins: [react(), tailwindcss(), sitemap(), prerender()],
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
       alias: {

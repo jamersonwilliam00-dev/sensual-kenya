@@ -12,6 +12,7 @@ import { SetPasswordDialog } from './components/SetPasswordDialog';
 import { AgeGate } from './components/legal/AgeGate';
 import { Footer } from './components/Footer';
 import { PrivacyPage } from './components/legal/PrivacyPage';
+import { FaqPage } from './components/FaqPage';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { CheckoutPage } from './components/CheckoutPage';
 import { UserDashboard } from './components/UserDashboard';
@@ -84,6 +85,12 @@ export default function App() {
         return;
       case 'contact':
         setPageMeta({ title: 'Contact Us', description: 'Talk to Sensual Kenya on WhatsApp or visit us. Friendly, private help with orders and products.' });
+        return;
+      case 'faq':
+        setPageMeta({
+          title: 'About & FAQ',
+          description: 'About Sensual Kenya: our shop at Dynamic Mall, Nairobi CBD, delivery prices across Kenya, M-Pesa payment and discreet packaging.',
+        });
         return;
       case 'privacy':
         setPageMeta({ title: 'Privacy Policy', description: 'How Sensual Kenya collects, uses and protects your personal information.' });
@@ -518,6 +525,8 @@ export default function App() {
       case 'contact':
         // 🔒 Removed onShowAdminAuth prop - admin button hidden
         return <ContactPage />;
+      case 'faq':
+        return <FaqPage onNavigate={setCurrentSection} />;
       case 'privacy':
         return <PrivacyPage />;
       default:
