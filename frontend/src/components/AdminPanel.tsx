@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { AdminOrders } from './admin/AdminOrders';
+import { AdminReviews } from './admin/AdminReviews';
 import { AdminCustomers } from './admin/AdminCustomers';
-import { Plus, Edit, Trash2, Package, FileText, Settings, LogOut, BarChart3, RefreshCw, ShoppingBag, Newspaper, Sparkles, Clock, Users } from 'lucide-react';
+import { Plus, Edit, Trash2, Package, FileText, Settings, LogOut, BarChart3, RefreshCw, ShoppingBag, Newspaper, Sparkles, Clock, Users, MessageSquare } from 'lucide-react';
 import { Button } from './ui/button';
 import { AnalyticsDashboard } from './AnalyticsDashboard';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -411,7 +412,7 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
 
         <Tabs defaultValue="analytics" className="w-full">
           <div className="flex justify-between items-center mb-4">
-            <TabsList className="grid grid-cols-6 w-auto">
+            <TabsList className="grid grid-cols-7 w-auto">
               <TabsTrigger value="analytics" className="gap-2">
                 <BarChart3 className="h-4 w-4" />
                 <span className="hidden sm:inline">Analytics</span>
@@ -427,6 +428,10 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
               <TabsTrigger value="customers" className="gap-2">
                 <Users className="h-4 w-4" />
                 <span className="hidden sm:inline">Customers</span>
+              </TabsTrigger>
+              <TabsTrigger value="reviews" className="gap-2">
+                <MessageSquare className="h-4 w-4" />
+                <span className="hidden sm:inline">Reviews</span>
               </TabsTrigger>
               <TabsTrigger value="blog" className="gap-2">
                 <Newspaper className="h-4 w-4" />
@@ -573,6 +578,10 @@ export function AdminPanel({ accessToken, onLogout }: AdminPanelProps) {
 
           <TabsContent value="customers" className="space-y-4">
             <AdminCustomers accessToken={accessToken} />
+          </TabsContent>
+
+          <TabsContent value="reviews" className="space-y-4">
+            <AdminReviews accessToken={accessToken} />
           </TabsContent>
 
           {/* Blog Tab */}

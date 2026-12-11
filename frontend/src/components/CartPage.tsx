@@ -9,6 +9,7 @@ import { Badge } from './ui/badge';
 import { PAYMENT, STORE } from '../config/payment';
 import { productArt } from '../config/images';
 import { PurchaseConsent } from './legal/PurchaseConsent';
+import { DiscreetPromise } from './DiscreetPromise';
 import { newOrderRef, recordOrder, type Customer } from '../lib/account';
 
 interface CartItem {
@@ -156,6 +157,9 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
                 </CardContent>
               </Card>
             ))}
+            <div className="pt-2">
+              <DiscreetPromise />
+            </div>
           </div>
 
           {/* Order Summary & Delivery */}
