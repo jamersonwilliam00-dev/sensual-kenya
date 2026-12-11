@@ -1,19 +1,14 @@
 import { STORE } from './payment';
 
-// Delivery choices in the cart and at checkout, in groups. Change prices and wording here.
+// Delivery choices in the cart and at checkout. Change prices and wording here.
+//   note: small line under the choice
 //   order: how the choice reads in the WhatsApp order
 //   needsAddress: ask where to deliver
 
-export interface DeliveryGroup {
-  id: string;
-  title: string;
-  note?: string;
-}
-
 export interface DeliveryOption {
   id: string;
-  group: string;
   label: string;
+  note: string;
   order: string;
   charge: number;
   needsAddress: boolean;
@@ -21,27 +16,35 @@ export interface DeliveryOption {
   from?: boolean;
 }
 
-export const DELIVERY_GROUPS: DeliveryGroup[] = [
-  { id: 'collect', title: 'Pick it up yourself' },
-  { id: 'rider', title: 'Motorbike rider in Nairobi', note: 'Distance from the CBD. You pay the rider when it arrives.' },
-  { id: 'parcel', title: 'Send it as a parcel', note: 'Delivery is paid with your order, before we send it.' },
-];
-
 export const DELIVERY_OPTIONS: DeliveryOption[] = [
   {
     id: 'pickup',
-    group: 'collect',
-    label: `Our shop: ${STORE.pickupLocation}`,
+    label: 'Pick up at our shop',
+    note: `${STORE.pickupLocation}, ${STORE.city}`,
     order: 'Pick up at the shop',
     charge: 0,
     needsAddress: false,
   },
-  { id: 'rider-9', group: 'rider', label: 'Under 10 km', order: 'Rider, under 10 km', charge: 400, needsAddress: true },
-  { id: 'rider-20', group: 'rider', label: '10 to 20 km', order: 'Rider, 10 to 20 km', charge: 500, needsAddress: true },
+  {
+    id: 'rider-9',
+    label: 'Rider, Nairobi (under 10 km)',
+    note: 'Pay the rider on arrival',
+    order: 'Rider, under 10 km',
+    charge: 400,
+    needsAddress: true,
+  },
+  {
+    id: 'rider-20',
+    label: 'Rider, Nairobi (10–20 km)',
+    note: 'Pay the rider on arrival',
+    order: 'Rider, 10–20 km',
+    charge: 500,
+    needsAddress: true,
+  },
   {
     id: 'rider-far',
-    group: 'rider',
-    label: 'Over 20 km (we agree the price with you)',
+    label: 'Rider, over 20 km',
+    note: 'Final price agreed with the rider',
     order: 'Rider, over 20 km',
     charge: 800,
     from: true,
@@ -49,16 +52,16 @@ export const DELIVERY_OPTIONS: DeliveryOption[] = [
   },
   {
     id: 'shuttle-nairobi',
-    group: 'parcel',
-    label: 'Shuttle within Nairobi and nearby',
+    label: 'Shuttle parcel, Nairobi area',
+    note: 'Pay before we send it',
     order: 'Shuttle parcel, Nairobi',
     charge: 350,
     needsAddress: true,
   },
   {
     id: 'countrywide',
-    group: 'parcel',
-    label: 'Courier or shuttle to any other town',
+    label: 'Parcel to other towns',
+    note: 'Courier or shuttle · pay before we send it',
     order: 'Parcel outside Nairobi',
     charge: 500,
     needsAddress: true,

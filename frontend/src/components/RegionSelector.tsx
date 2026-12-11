@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { PickupMtaaniSelector } from './PickupMtaaniSelector';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
-import { DELIVERY_GROUPS, DELIVERY_OPTIONS, formatCharge } from '../config/delivery';
+import { DELIVERY_OPTIONS, formatCharge } from '../config/delivery';
 
 // Checked once per page load: is Pickup Mtaani configured on the server?
 let pickupMtaaniStatus: Promise<boolean> | null = null;
@@ -60,7 +60,7 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [choice, address]);
 
-  const row = (id: string, label: string, price: string) => {
+  const row = (id: string, label: string, note: string, price: string) => {
     const active = choice === id;
     return (
       <li key={id}>
@@ -80,7 +80,10 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
           >
             {active && <Check className="h-3 w-3" strokeWidth={3} />}
           </span>
-          <span className="min-w-0 flex-1 leading-snug">{label}</span>
+          <span className="min-w-0 flex-1 leading-snug">
+            {label}
+            <span className="block text-xs font-normal text-muted-foreground">{note}</span>
+          </span>
           <span className={`shrink-0 tabular-nums ${price === 'Free' ? 'font-semibold text-emerald-600 dark:text-emerald-400' : ''}`}>
             {price}
           </span>
@@ -98,22 +101,11 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div role="radiogroup" aria-label="Delivery option" className="space-y-4">
-          {DELIVERY_GROUPS.map((group) => (
-            <div key={group.id}>
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary">{group.title}</p>
-              {group.note && <p className="text-xs text-muted-foreground">{group.note}</p>}
-              <ul className="mt-1.5 divide-y overflow-hidden rounded-xl border">
-                {DELIVERY_OPTIONS.filter((option) => option.group === group.id).map((option) =>
-                  row(option.id, option.label, formatCharge(option))
-                )}
-                {group.id === 'collect' &&
-                  pickupMtaaniEnabled &&
-                  row(PICKUP_MTAANI, 'A Pickup Mtaani agent near you', 'varies')}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <ul role="radiogroup" aria-label="Delivery option" className="divide-y overflow-hidden rounded-xl border">
+          {DELIVERY_OPTIONS.map((option) => row(option.id, option.label, option.note, formatCharge(option)))}
+          {pickupMtaaniEnabled &&
+            row(PICKUP_MTAANI, 'Pickup Mtaani agent', 'Collect from an agent near you', 'varies')}
+        </ul>
 
         {choice === PICKUP_MTAANI && <PickupMtaaniSelector onSelect={onSelect} selectedRegion={selectedRegion} />}
 
