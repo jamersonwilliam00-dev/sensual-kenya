@@ -1,4 +1,9 @@
-import { setPageMeta, summary } from '../lib/seo';
+import { DiscreetPromise } from './DiscreetPromise';
+import { ProductReviews } from './ProductReviews';
+import { Stars } from './Stars';
+import type { Customer } from '../lib/account';
+import type { ReviewSummary } from '../lib/reviews';
+import { setPageMeta, setStructuredData, summary, SITE_URL } from '../lib/seo';
 import { pathFor } from '../lib/routes';
 import { useState, useEffect } from 'react';
 import { Check, ChevronLeft, ChevronRight, PlayCircle } from 'lucide-react';
@@ -35,9 +40,12 @@ interface ProductDetailPageProps {
   onBack: () => void;
   onAddToCart: (product: Product) => void;
   onCheckout?: (product: Product) => void;
+  customer?: Customer | null;
+  onShowAuth?: () => void;
 }
 
-export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }: ProductDetailPageProps) {
+export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout, customer, onShowAuth }: ProductDetailPageProps) {
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(null);
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
@@ -104,6 +112,39 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
       setLoading(false);
     }
   };
+
+  // Product details Google can show in search results: price, stock and (real) star ratings
+  useEffect(() => {
+    if (!product) return;
+    setStructuredData('product', {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: summary(product.description, 300) || undefined,
+      image: productImages(product).map((src) => (src.startsWith('/') ? SITE_URL + src : src)),
+      category: product.category,
+      offers: {
+        '@type': 'Offer',
+        url: SITE_URL + pathFor({ section: 'product-detail', productId: product.id }),
+        priceCurrency: 'KES',
+        price: product.price,
+        availability: product.inStock === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+      },
+      ...(reviewSummary && reviewSummary.count > 0
+        ? {
+            aggregateRating: { '@type': 'AggregateRating', ratingValue: reviewSummary.average, reviewCount: reviewSummary.count },
+            review: reviewSummary.reviews.slice(0, 5).map((review) => ({
+              '@type': 'Review',
+              reviewRating: { '@type': 'Rating', ratingValue: review.rating },
+              author: { '@type': 'Person', name: review.name },
+              datePublished: review.createdAt.slice(0, 10),
+              reviewBody: review.comment,
+            })),
+          }
+        : {}),
+    });
+    return () => setStructuredData('product', null);
+  }, [product, reviewSummary]);
 
   if (loading) {
     return (
@@ -286,6 +327,17 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
                 {product.category}
               </Badge>
               <h1 className="mb-3">{product.name}</h1>
+              {reviewSummary && reviewSummary.count > 0 && (
+                <a href="#reviews" className="mb-3 flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                >
+                  <Stars rating={reviewSummary.average} size={14} />
+                  {reviewSummary.average.toFixed(1)} ({reviewSummary.count} {reviewSummary.count === 1 ? 'review' : 'reviews'})
+                </a>
+              )}
               <p className="text-3xl text-primary mb-4">
                 KSh {product.price.toLocaleString()}
               </p>
@@ -338,15 +390,6 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
 
             {/* Features */}
             <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <Package className="h-5 w-5 text-primary mt-0.5" />
-                <div>
-                  <p className="font-medium">Discreet Packaging</p>
-                  <p className="text-sm text-muted-foreground">
-                    Plain packaging for your privacy
-                  </p>
-                </div>
-              </div>
               <div className="flex items-start gap-3">
                 <Shield className="h-5 w-5 text-primary mt-0.5" />
                 <div>
@@ -421,6 +464,8 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
                 </Button>
               </motion.div>
             </div>
+
+            <DiscreetPromise compact />
 
             <Separator />
 
@@ -551,6 +596,13 @@ export function ProductDetailPage({ productId, onBack, onAddToCart, onCheckout }
             </motion.div>
           </div>
         </div>
+
+        <ProductReviews
+          productId={product.id ?? productId}
+          customer={customer ?? null}
+          onShowAuth={onShowAuth ?? (() => {})}
+          onSummary={setReviewSummary}
+        />
 
         {/* Related Products */}
         {relatedProducts.length > 0 && (

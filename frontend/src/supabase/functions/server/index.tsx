@@ -381,6 +381,7 @@ app.get('/make-server-afd25991/me/export', async (c) => {
     account: { email: user.email, createdAt: user.created_at, lastSignIn: user.last_sign_in_at },
     profile: await loadCustomer(user),
     orders: await ordersForUser(user.id),
+    reviews: (await reviewsByUser(user.id)).map(publicReview),
   });
 });
 
@@ -400,10 +401,157 @@ async function deleteCustomer(userId: string) {
     const { userId: _u, accountEmail: _e, ...rest } = order;
     await kv.set(order.id, { ...rest, accountDeleted: true });
   }
+  const reviews = await reviewsByUser(userId);
+  if (reviews.length) await kv.mdel(reviews.map((review: any) => review.id));
   await kv.del(customerKey(userId));
   const { error } = await supabase.auth.admin.deleteUser(userId);
   if (error) throw error;
 }
+
+// ============ REVIEWS ============
+// Customers review products under a first name or initials. Every review waits for the
+// shop's approval before it is shown. Stored as reviews:<productId>:<time>:<random>.
+
+const REVIEW_STATUSES = ['pending', 'approved', 'rejected'];
+
+async function reviewsByUser(userId: string) {
+  const all = (await kv.getByPrefix('reviews:')) || [];
+  return all.filter((review: any) => review?.userId === userId);
+}
+
+/** What visitors see: no account id or email. */
+function publicReview(review: any) {
+  return {
+    id: review.id,
+    productId: review.productId,
+    rating: review.rating,
+    name: review.name,
+    location: review.location || '',
+    comment: review.comment,
+    verified: !!review.verified,
+    createdAt: review.createdAt,
+    status: review.status,
+  };
+}
+
+/** Whether the customer has an order that includes the product (cart lines are "<id>" or "<id>::<colour>"). */
+async function hasBought(userId: string, productId: string) {
+  const orders = await ordersForUser(userId);
+  return orders.some((order: any) =>
+    (order.items || []).some((item: any) => item.id === productId || String(item.id).startsWith(`${productId}::`)),
+  );
+}
+
+// Approved reviews for one product, with the average rating - PUBLIC
+app.get('/make-server-afd25991/reviews', async (c) => {
+  const productId = cleanText(c.req.query('productId'), 80);
+  if (!productId) return c.json({ error: 'Missing product' }, 400);
+  const reviews = ((await kv.getByPrefix(`reviews:${productId}:`)) || [])
+    .filter((review: any) => review?.status === 'approved')
+    .sort((a: any, b: any) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .map(publicReview);
+  const average = reviews.length ? reviews.reduce((sum: number, r: any) => sum + r.rating, 0) / reviews.length : 0;
+  return c.json({ reviews, count: reviews.length, average: Math.round(average * 10) / 10 });
+});
+
+// The signed-in customer's own review of a product, whatever its status
+app.get('/make-server-afd25991/me/reviews', async (c) => {
+  const { user, error, status } = await requireCustomer(c.req.raw);
+  if (!user) return c.json({ error }, status);
+  const productId = cleanText(c.req.query('productId'), 80);
+  const mine = (await reviewsByUser(user.id)).filter((review: any) => !productId || review.productId === productId);
+  return c.json({ reviews: mine.map(publicReview) });
+});
+
+// Write or update a review. One review per customer per product; editing sends it back for approval.
+app.post('/make-server-afd25991/reviews', async (c) => {
+  const { user, error, status } = await requireCustomer(c.req.raw);
+  if (!user) return c.json({ error }, status);
+  if (!(await withinRateLimit(c.req.raw, 'review', 10))) return c.json({ error: TOO_MANY }, 429);
+  try {
+    const body = await c.req.json();
+    const productId = cleanText(body.productId, 80);
+    const rating = Math.round(Number(body.rating));
+    const name = cleanText(body.name, 40);
+    const location = cleanText(body.location, 40);
+    const comment = cleanText(body.comment, 1000);
+
+    if (!/^products:/.test(productId) || !(await kv.get(productId))) return c.json({ error: 'Product not found' }, 404);
+    if (!(rating >= 1 && rating <= 5)) return c.json({ error: 'Please choose 1 to 5 stars' }, 400);
+    if (name.length < 1) return c.json({ error: 'Please add a name or initials to show' }, 400);
+    if (comment.length < 10) return c.json({ error: 'Please write a little more (at least 10 characters)' }, 400);
+
+    const existing = (await reviewsByUser(user.id)).find((review: any) => review.productId === productId);
+    const now = new Date().toISOString();
+    const id = existing?.id ?? `reviews:${productId}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+    const review = {
+      id,
+      productId,
+      userId: user.id,
+      rating,
+      name,
+      location,
+      comment,
+      verified: await hasBought(user.id, productId),
+      status: 'pending',
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+    await kv.set(id, review);
+    await trackEvent('review_submitted', { productId, rating });
+    return c.json({ success: true, review: publicReview(review) });
+  } catch (err) {
+    console.log('Error saving review:', err);
+    return c.json({ error: 'Could not save your review' }, 500);
+  }
+});
+
+// Admin: every review, newest first, with the product name and the reviewer's email
+app.get('/make-server-afd25991/admin/reviews', async (c) => {
+  const { authorized, error, status } = await requireAdmin(c.req.raw);
+  if (!authorized) return c.json({ error }, status);
+  const reviews = ((await kv.getByPrefix('reviews:')) || []).sort((a: any, b: any) =>
+    String(b.updatedAt ?? b.createdAt).localeCompare(String(a.updatedAt ?? a.createdAt)),
+  );
+  const productIds = [...new Set(reviews.map((review: any) => review.productId))] as string[];
+  const products = productIds.length ? await kv.mget(productIds) : [];
+  const names = new Map(productIds.map((id, i) => [id, products[i]?.name ?? 'Deleted product']));
+  const emails = new Map<string, string>();
+  for (const userId of new Set(reviews.map((review: any) => review.userId)) as Set<string>) {
+    const { data } = await supabase.auth.admin.getUserById(userId);
+    emails.set(userId, data?.user?.email ?? '');
+  }
+  return c.json({
+    reviews: reviews.map((review: any) => ({
+      ...publicReview(review),
+      productName: names.get(review.productId),
+      email: emails.get(review.userId) ?? '',
+    })),
+  });
+});
+
+// Admin: approve or hide a review
+app.patch('/make-server-afd25991/admin/reviews', async (c) => {
+  const { authorized, error, status } = await requireAdmin(c.req.raw);
+  if (!authorized) return c.json({ error }, status);
+  const body = await c.req.json();
+  const id = String(body.id ?? '');
+  if (!id.startsWith('reviews:') || !REVIEW_STATUSES.includes(body.status)) return c.json({ error: 'Invalid request' }, 400);
+  const review = await kv.get(id);
+  if (!review) return c.json({ error: 'Review not found' }, 404);
+  await kv.set(id, { ...review, status: body.status });
+  return c.json({ success: true });
+});
+
+// Admin: delete a review for good
+app.delete('/make-server-afd25991/admin/reviews', async (c) => {
+  const { authorized, error, status } = await requireAdmin(c.req.raw);
+  if (!authorized) return c.json({ error }, status);
+  const id = String(c.req.query('id') ?? '');
+  if (!id.startsWith('reviews:')) return c.json({ error: 'Invalid request' }, 400);
+  await kv.del(id);
+  return c.json({ success: true });
+});
 
 // ============ ADMIN: CUSTOMERS ============
 

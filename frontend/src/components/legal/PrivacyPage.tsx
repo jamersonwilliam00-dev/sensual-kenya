@@ -19,6 +19,7 @@ const SECTIONS: { title: string; body: (string | string[])[] }[] = [
         'If you sign in with Google: your name and email address from your Google account. We do not receive your Google password or access your other Google data.',
         'Orders: the items, prices, delivery area and contact details you enter when you send an order to us on WhatsApp, with an order reference.',
         'Messages you send us on WhatsApp, which are handled by WhatsApp under its own privacy policy.',
+        'Reviews you write: your star rating, comment, the name or initials you choose to show and an optional town. Only those are shown publicly, after we approve them; your email and account are never shown. Deleting your account deletes your reviews.',
         'Basic, anonymous usage counts (such as page and product views) to understand what is popular. These are not linked to your name.',
         'Choices saved on your own device: your cart, theme, saved stories and that you confirmed your age.',
       ],

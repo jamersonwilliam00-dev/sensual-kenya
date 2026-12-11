@@ -434,6 +434,8 @@ export default function App() {
           }}
           onAddToCart={handleAddToCart}
           onCheckout={handleCheckoutProduct}
+          customer={userData}
+          onShowAuth={handleShowUserAuth}
         />
       );
     }

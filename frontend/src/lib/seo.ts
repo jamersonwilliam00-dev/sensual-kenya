@@ -76,3 +76,15 @@ export function setPageMeta(meta: PageMeta = {}) {
   }
   canonical.href = url;
 }
+
+/** Adds (or with null, removes) structured data Google reads for rich results, e.g. product price and stars. */
+export function setStructuredData(id: string, data: object | null) {
+  const elementId = `ld-${id}`;
+  document.getElementById(elementId)?.remove();
+  if (!data) return;
+  const script = document.createElement('script');
+  script.type = 'application/ld+json';
+  script.id = elementId;
+  script.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
+  document.head.appendChild(script);
+}
