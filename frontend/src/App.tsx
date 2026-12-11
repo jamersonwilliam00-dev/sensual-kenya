@@ -10,6 +10,7 @@ import { AdminPanel } from './components/AdminPanel';
 import { AuthDialog } from './components/AuthDialog';
 import { SetPasswordDialog } from './components/SetPasswordDialog';
 import { AgeGate } from './components/legal/AgeGate';
+import { Footer } from './components/Footer';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { CheckoutPage } from './components/CheckoutPage';
 import { UserDashboard } from './components/UserDashboard';
@@ -530,127 +531,7 @@ export default function App() {
       )}
 
       {/* Footer */}
-      <footer className="relative bg-gradient-to-b from-card via-card to-card/95 border-t border-primary/20 mt-20 overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
-        
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute inset-0" style={{
-            backgroundImage: 'radial-gradient(circle at 2px 2px, rgba(236, 72, 153, 0.15) 1px, transparent 0)',
-            backgroundSize: '40px 40px'
-          }} />
-        </div>
-
-        <div className="container mx-auto px-4 py-16 relative z-10">
-          <div className="grid md:grid-cols-4 gap-12 mb-12">
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <Heart className="h-6 w-6 fill-primary text-primary" />
-                <h3 
-                  className="bg-gradient-to-r from-primary to-pink-400 bg-clip-text text-transparent"
-                  style={{ fontWeight: 600 }}
-                >
-                  Sensual Kenya
-                </h3>
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Kenya's trusted destination for intimate wellness and sensual products.
-              </p>
-              <div className="flex gap-2 mt-4">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="h-4 w-4 text-yellow-400 fill-yellow-400" />
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h4 className="mb-4 flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                Quick Links
-              </h4>
-              <div className="space-y-3">
-                {[
-                  { label: 'Adult Toys', section: 'main-store' },
-                  { label: 'Lingerie', section: 'lingerie-store' },
-                  { label: 'Blog', section: 'blog' },
-                  { label: 'Contact', section: 'contact' }
-                ].map((link) => (
-                  <button
-                    key={link.section}
-                    onClick={() => setCurrentSection(link.section)}
-                    className="block text-sm text-muted-foreground hover:text-primary transition-all hover:translate-x-1 duration-300"
-                  >
-                    → {link.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h4 className="mb-4 flex items-center gap-2">
-                <MessageCircle className="h-4 w-4 text-primary" />
-                Support
-              </h4>
-              <div className="space-y-3">
-                <button
-                  onClick={() => setCurrentSection('contact')}
-                  className="block text-sm text-muted-foreground hover:text-primary transition-colors"
-                >
-                  Contact Us
-                </button>
-                <a
-                  href="https://wa.me/254112327141"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block text-sm text-muted-foreground hover:text-primary transition-colors"
-                >
-                  WhatsApp: +254 112 327 141
-                </a>
-                <p className="text-sm text-muted-foreground">
-                  Available 9 AM - 9 PM EAT
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="mb-4 flex items-center gap-2">
-                <Package className="h-4 w-4 text-primary" />
-                Delivery
-              </h4>
-              <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                {STORE.deliveryNote}. Rates based on location and distance.
-              </p>
-              <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                📍 Pick up at {STORE.pickupLocation}, {STORE.city}. {STORE.welcome}
-              </p>
-              <div className="flex gap-2">
-                <Shield className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-muted-foreground">
-                  100% Discreet Packaging
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-primary/10 pt-8">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="text-center md:text-left">
-                <p className="text-sm text-muted-foreground">
-                  © 2026 Sensual Kenya. All rights reserved.
-                </p>
-                <p className="mt-1 max-w-xl text-xs text-muted-foreground">
-                  <span className="mr-1 rounded border border-primary/40 px-1 font-semibold text-primary">18+</span>
-                  Retail adult store for customers aged 18 and over only. Products are for adult personal use.
-                </p>
-              </div>
-              <div className="flex items-center gap-6">
-                <span className="text-xs text-muted-foreground">
-                  Made with <Heart className="h-3 w-3 inline fill-primary text-primary" /> in Kenya
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <Footer onNavigate={setCurrentSection} />
 
       <AuthDialog
         open={showAuth}
