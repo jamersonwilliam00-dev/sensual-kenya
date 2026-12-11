@@ -64,7 +64,7 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
       : '';
     const message = `Hi! I'd like to place an order (ref ${ref}):\n\n${items
       .map(item => `${item.name}${item.color ? ` (${item.color})` : ''} x${item.quantity} - KSh ${(item.price * item.quantity).toLocaleString()}`)
-      .join('\n')}\n\nSubtotal: KSh ${subtotal.toLocaleString()}\nDelivery (${deliveryLocation}): KSh ${deliveryCharge.toLocaleString()}\n\nTotal: KSh ${total.toLocaleString()}${who}\n\nPayment by ${PAYMENT.summary}`;
+      .join('\n')}\n\nSubtotal: KSh ${subtotal.toLocaleString()}\nDelivery (${deliveryLocation}): KSh ${deliveryCharge.toLocaleString()}\n\nTotal: KSh ${total.toLocaleString()}${who}\n\nPayment by ${PAYMENT.summary}\nI will send the M-Pesa message here to confirm payment.`;
     
     window.open(`https://wa.me/254112327141?text=${encodeURIComponent(message)}`, '_blank');
     recordOrder({
@@ -198,6 +198,10 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
                 <div className="p-3 bg-primary/10 rounded-lg text-center text-sm">
                   <p className="text-muted-foreground">Pay via {PAYMENT.method}</p>
                   <p className="text-2xl font-semibold tracking-wide text-primary my-1">{PAYMENT.number}</p>
+                  <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    {PAYMENT.confirm}
+                  </p>
                 </div>
                 <div className="p-3 rounded-lg border border-primary/20 text-center text-xs text-muted-foreground space-y-1">
                   <p>📍 Pick up at <span className="font-semibold text-foreground">{STORE.pickupLocation}</span>, {STORE.city}</p>
