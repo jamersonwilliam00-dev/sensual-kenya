@@ -29,6 +29,7 @@ const SHOP = [
   { label: 'Lingerie & Pajamas', section: 'lingerie-store' },
   { label: 'For Couples', section: 'main-store?category=Couples' },
   { label: 'Journal & Gossip', section: 'blog' },
+  { label: 'About & FAQ', section: 'faq' },
   { label: 'My Cart', section: 'cart' },
 ];
 

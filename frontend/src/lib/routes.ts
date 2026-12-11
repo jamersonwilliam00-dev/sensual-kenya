@@ -8,7 +8,7 @@
  *   /lingerie?category=X       lingerie store, optional category
  *   /product/main-4            product page (id products:main:4)
  *   /checkout/main-4           checkout for a product (reload shows the product)
- *   /cart  /contact  /account  /privacy
+ *   /cart  /contact  /account  /privacy  /faq
  *   /blog  /blog/<id>          journal list, one article
  *
  * Old links like /#/product/products:main:4 still work: App turns them into
@@ -28,6 +28,7 @@ const SIMPLE: Record<string, string> = {
   privacy: 'privacy',
   account: 'dashboard',
   blog: 'blog',
+  faq: 'faq',
 };
 
 const STORES: Record<string, string> = {
@@ -97,6 +98,8 @@ export function pathFor(route: Route): string {
       return '/contact';
     case 'privacy':
       return '/privacy';
+    case 'faq':
+      return '/faq';
     case 'dashboard':
       return '/account';
     default:
