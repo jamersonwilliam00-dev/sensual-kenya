@@ -11,6 +11,7 @@ import { AuthDialog } from './components/AuthDialog';
 import { SetPasswordDialog } from './components/SetPasswordDialog';
 import { AgeGate } from './components/legal/AgeGate';
 import { Footer } from './components/Footer';
+import { PrivacyPage } from './components/legal/PrivacyPage';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { CheckoutPage } from './components/CheckoutPage';
 import { UserDashboard } from './components/UserDashboard';
@@ -444,6 +445,8 @@ export default function App() {
       case 'contact':
         // 🔒 Removed onShowAdminAuth prop - admin button hidden
         return <ContactPage />;
+      case 'privacy':
+        return <PrivacyPage />;
       default:
         return (
           <HomePage

@@ -7,7 +7,7 @@
  *   #/lingerie?category=X      lingerie store, optional category
  *   #/product/<id>             product page
  *   #/checkout/<id>            checkout for a product (reload shows the product)
- *   #/cart  #/contact  #/account
+ *   #/cart  #/contact  #/account  #/privacy
  *   #/blog  #/blog/<id>        journal list, one article
  *
  * The secret admin path is handled separately in App and is never produced here.
@@ -23,6 +23,7 @@ export interface Route {
 const SIMPLE: Record<string, string> = {
   cart: 'cart',
   contact: 'contact',
+  privacy: 'privacy',
   account: 'dashboard',
   blog: 'blog',
 };
@@ -77,6 +78,8 @@ export function hashFor(route: Route): string {
       return '#/cart';
     case 'contact':
       return '#/contact';
+    case 'privacy':
+      return '#/privacy';
     case 'dashboard':
       return '#/account';
     default:

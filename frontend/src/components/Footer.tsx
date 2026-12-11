@@ -170,7 +170,12 @@ export function Footer({ onNavigate }: FooterProps) {
 
       <div className="border-t border-primary/10">
         <div className="container mx-auto flex flex-col items-center justify-between gap-3 px-4 py-5 pb-20 text-xs text-muted-foreground sm:flex-row sm:pb-5 sm:pr-24">
-          <p>© {new Date().getFullYear()} Sensual Kenya. All rights reserved.</p>
+          <p>
+            © {new Date().getFullYear()} Sensual Kenya. All rights reserved. ·{' '}
+            <button onClick={() => onNavigate('privacy')} className="underline-offset-2 hover:text-primary hover:underline">
+              Privacy Policy
+            </button>
+          </p>
           <p className="flex items-center gap-1">
             Made with <Heart className="h-3 w-3 fill-primary text-primary" /> in Kenya
           </p>
