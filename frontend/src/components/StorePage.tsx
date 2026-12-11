@@ -9,6 +9,7 @@ import { Skeleton } from './ui/skeleton';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { IMAGES } from '../config/images';
 import { COUPLES_FILTER, isCouplesCategory, isCouplesProduct } from '../lib/couples';
+import { SHOP_GROUPS, groupFromLink, groupOf } from '../lib/categories';
 
 interface Product {
   id: string;
@@ -68,8 +69,11 @@ function FloatingParticles() {
 
 export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate, initialCategory }: StorePageProps) {
   const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'All');
+  // One of the five shop categories, 'All', or 'Couples' (from the home page / footer links)
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => {
+    if (initialCategory && isCouplesCategory(initialCategory)) return COUPLES_FILTER;
+    return groupFromLink(initialCategory, store) ?? (store === 'lingerie' ? 'Lingerie' : 'All');
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [isVisible, setIsVisible] = useState(false);
@@ -79,39 +83,30 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
     loadData();
   }, [store]);
 
+  // Lingerie has its own page
+  useEffect(() => {
+    if (store === 'main' && selectedCategory === 'Lingerie') onNavigate?.('lingerie-store');
+  }, [store, selectedCategory]);
+
+  const fetchProducts = async (which: 'main' | 'lingerie'): Promise<Product[]> => {
+    const res = await fetch(
+      `https://${projectId}.supabase.co/functions/v1/make-server-afd25991/products?store=${which}`,
+      { headers: { Authorization: `Bearer ${publicAnonKey}` } }
+    );
+    const data = await res.json();
+    return data.products || [];
+  };
+
   const loadData = async () => {
     setLoading(true);
     try {
-      // Fetch products
-      const productsRes = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-afd25991/products?store=${store}`,
-        {
-          headers: { Authorization: `Bearer ${publicAnonKey}` }
-        }
-      );
-      const productsData = await productsRes.json();
-      setProducts(productsData.products || []);
-
-      // Fetch categories
-      const categoriesRes = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-afd25991/categories/${store}`,
-        {
-          headers: { Authorization: `Bearer ${publicAnonKey}` }
-        }
-      );
-      const categoriesData = await categoriesRes.json();
-      const loadedCategories: string[] = categoriesData.categories || [];
-      // Product categories missing from the saved list still deserve a filter button
-      const productCategories = (productsData.products || [])
-        .map((product: Product) => product.category)
-        .filter(Boolean);
-      const all = [...new Set<string>([...loadedCategories, ...productCategories])];
-      // Products flagged for couples get a Couples filter even when none uses that category
-      const hasCouplesFilter = all.some(isCouplesCategory);
-      if (!hasCouplesFilter && (productsData.products || []).some(isCouplesProduct)) {
-        all.push(COUPLES_FILTER);
+      if (store === 'lingerie') {
+        // Lingerie listed in the main store (e.g. stockings) shows here too
+        const [lingerie, main] = await Promise.all([fetchProducts('lingerie'), fetchProducts('main')]);
+        setProducts([...lingerie, ...main.filter((p) => groupOf(p.category, 'main') === 'Lingerie')]);
+      } else {
+        setProducts(await fetchProducts('main'));
       }
-      setCategories(all);
     } catch (error) {
       console.error('Error loading store data:', error);
     } finally {
@@ -119,14 +114,26 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
     }
   };
 
-  const allProductsLabel = store === 'main' ? 'All Products for Adult Toys' : 'All Products for Lingerie';
+  const chooseCategory = (group: string) => {
+    if (store === 'main' && group === 'Lingerie') return onNavigate?.('lingerie-store');
+    if (store === 'lingerie' && group !== 'Lingerie') {
+      return onNavigate?.(group === 'All' ? 'main-store' : `main-store?category=${encodeURIComponent(group)}`);
+    }
+    setSelectedCategory(group);
+  };
+
+  const chips: { value: string; label: string }[] = [
+    ...(store === 'main' ? [{ value: 'All', label: 'All Products' }] : []),
+    ...SHOP_GROUPS.map((group) => ({ value: group, label: group })),
+    ...(selectedCategory === COUPLES_FILTER ? [{ value: COUPLES_FILTER, label: 'For Couples' }] : []),
+  ];
 
   const filteredProducts = products.filter(product => {
     const matchesCategory =
       selectedCategory === 'All' ||
-      product.category === selectedCategory ||
-      // A product can sit in its own category and also be listed for couples
-      (isCouplesCategory(selectedCategory) && isCouplesProduct(product));
+      (selectedCategory === COUPLES_FILTER
+        ? isCouplesProduct(product)
+        : groupOf(product.category, product.store) === selectedCategory);
     const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          product.description?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
@@ -278,42 +285,26 @@ export function StorePage({ store, title, onAddToCart, onViewProduct, onNavigate
           </motion.div>
 
           {/* Category Filters */}
-          <div className="flex flex-wrap justify-center gap-3">
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <Badge
-                variant={selectedCategory === 'All' ? 'default' : 'outline'}
-                className={`cursor-pointer px-6 py-3 text-sm rounded-full transition-all ${
-                  selectedCategory === 'All' 
-                    ? 'shadow-lg shadow-primary/30' 
-                    : 'hover:border-primary/50'
-                }`}
-                onClick={() => setSelectedCategory('All')}
-              >
-                {allProductsLabel}
-              </Badge>
-            </motion.div>
-            {categories.map((category, index) => (
+          <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
+            {chips.map((chip, index) => (
               <motion.div
-                key={category}
+                key={chip.value}
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.4 + index * 0.05 }}
+                transition={{ delay: 0.3 + index * 0.05 }}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
                 <Badge
-                  variant={selectedCategory === category ? 'default' : 'outline'}
-                  className={`cursor-pointer px-6 py-3 text-sm rounded-full transition-all ${
-                    selectedCategory === category 
-                      ? 'shadow-lg shadow-primary/30' 
+                  variant={selectedCategory === chip.value ? 'default' : 'outline'}
+                  className={`cursor-pointer px-5 py-2.5 sm:px-6 sm:py-3 text-sm rounded-full transition-all ${
+                    selectedCategory === chip.value
+                      ? 'shadow-lg shadow-primary/30'
                       : 'hover:border-primary/50'
                   }`}
-                  onClick={() => setSelectedCategory(category)}
+                  onClick={() => chooseCategory(chip.value)}
                 >
-                  {category}
+                  {chip.label}
                 </Badge>
               </motion.div>
             ))}
