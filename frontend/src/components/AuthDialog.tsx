@@ -8,7 +8,7 @@ import { toast } from 'sonner@2.0.3';
 import { motion } from "framer-motion";
 import { User, Mail, Lock, Sparkles, Heart, Phone } from 'lucide-react';
 import { Checkbox } from './ui/checkbox';
-import { API, loadCustomer, googleEnabled, signInWithGoogle } from '../lib/account';
+import { API, loadSignedIn, openAdminPanel, googleEnabled, signInWithGoogle } from '../lib/account';
 import { publicAnonKey } from '../utils/supabase/info';
 
 interface AuthDialogProps {
@@ -159,7 +159,13 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
       password: loginPassword,
     });
     if (error) throw new Error('Wrong email or password');
-    const customer = await loadCustomer();
+    const me = await loadSignedIn();
+    if (me?.isAdmin) {
+      toast.success('Signed in as admin. Opening the admin panel…');
+      openAdminPanel(me.token);
+      return;
+    }
+    const customer = me?.customer;
     if (!customer) throw new Error('Could not open your account. Please try again.');
     toast.success(welcome ?? `Welcome back, ${customer.profile.name || 'friend'}!`);
     setEmail('');

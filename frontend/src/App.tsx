@@ -22,7 +22,7 @@ import { Button } from './components/ui/button';
 import { STORE } from './config/payment';
 import { cartLineId } from './lib/product';
 import { parseHash, hashFor, type Route } from './lib/routes';
-import { api, loadCustomer, takeGoogleReturn, type Customer } from './lib/account';
+import { api, loadSignedIn, openAdminPanel, takeGoogleReturn, type Customer } from './lib/account';
 import { createClient } from './utils/supabase/client';
 
 interface CartItem {
@@ -117,6 +117,9 @@ export default function App() {
         // Admin panel URL detected
         if (adminToken) {
           setCurrentSection('admin-panel');
+          setShowAuth(false);
+        } else if (localStorage.getItem('sensual-kenya-admin')) {
+          // A saved admin login is still being checked; verifyAdminToken decides
         } else {
           // Not logged in, show admin auth
           setAuthMode('admin');
@@ -156,7 +159,13 @@ export default function App() {
       window.history.replaceState(null, '', window.location.pathname);
     }
 
-    loadCustomer().then(async (customer) => {
+    loadSignedIn().then(async (me) => {
+      // The shop admin used "Continue with Google": take them to the admin panel
+      if (me?.isAdmin && fromGoogle) {
+        openAdminPanel(me.token);
+        return;
+      }
+      const customer = me && !me.isAdmin ? me.customer : null;
       if (customer && fromGoogle) {
         // The Google button says "you confirm you are 18+"; record it on the account.
         if (!customer.profile.ageConfirmedAt) {
@@ -180,6 +189,16 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  // A saved admin login no longer works: forget it and, on the admin page, ask to log in again
+  const adminLoginExpired = () => {
+    localStorage.removeItem('sensual-kenya-admin');
+    setAdminToken(null);
+    if (window.location.hash.slice(2) === SECRET_ADMIN_PATH) {
+      setAuthMode('admin');
+      setShowAuth(true);
+    }
+  };
+
   // 🔒 Verify admin token with backend
   const verifyAdminToken = async (token: string) => {
     try {
@@ -192,13 +211,11 @@ export default function App() {
       if (response.ok) {
         setAdminToken(token);
       } else {
-        localStorage.removeItem('sensual-kenya-admin');
-        setAdminToken(null);
+        adminLoginExpired();
       }
     } catch (error) {
       console.error('Error verifying admin token:', error);
-      localStorage.removeItem('sensual-kenya-admin');
-      setAdminToken(null);
+      adminLoginExpired();
     }
   };
 
