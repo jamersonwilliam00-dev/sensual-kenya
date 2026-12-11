@@ -21,7 +21,7 @@ import { Button } from './components/ui/button';
 import { STORE } from './config/payment';
 import { cartLineId } from './lib/product';
 import { parseHash, hashFor, type Route } from './lib/routes';
-import { loadCustomer, type Customer } from './lib/account';
+import { api, loadCustomer, takeGoogleReturn, type Customer } from './lib/account';
 import { createClient } from './utils/supabase/client';
 
 interface CartItem {
@@ -146,7 +146,24 @@ export default function App() {
     localStorage.removeItem('sensual-kenya-user');
     localStorage.removeItem('sensual-kenya-user-token');
 
-    loadCustomer().then((customer) => {
+    const fromGoogle = takeGoogleReturn();
+    const oauthError = new URLSearchParams(
+      window.location.hash.replace(/^#/, '') || window.location.search
+    ).get('error_description');
+    if (oauthError) {
+      toast.error(`Google sign-in didn't finish: ${oauthError.replace(/\+/g, ' ')}`);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+
+    loadCustomer().then(async (customer) => {
+      if (customer && fromGoogle) {
+        // The Google button says "you confirm you are 18+"; record it on the account.
+        if (!customer.profile.ageConfirmedAt) {
+          await api('/me', { method: 'PUT', body: JSON.stringify({ ageConfirmed: true }) }).catch(() => {});
+        }
+        toast.success(`Welcome, ${customer.profile.name || 'friend'}!`);
+        setCurrentSection('dashboard');
+      }
       setUserData(customer);
       setAuthChecked(true);
     });

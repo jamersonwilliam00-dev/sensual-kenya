@@ -148,10 +148,12 @@ function cleanPhone(value: unknown) {
 async function loadCustomer(user: any) {
   const saved = await kv.get(customerKey(user.id));
   return {
-    name: saved?.name ?? user.user_metadata?.name ?? '',
+    // Google sign-ins bring their name as full_name/name
+    name: saved?.name ?? user.user_metadata?.name ?? user.user_metadata?.full_name ?? '',
     phone: saved?.phone ?? '',
     location: saved?.location ?? '',
     createdAt: saved?.createdAt ?? user.created_at,
+    ageConfirmedAt: saved?.ageConfirmedAt ?? null,
   };
 }
 
@@ -304,6 +306,8 @@ app.put('/make-server-afd25991/me', async (c) => {
     name,
     phone: body.phone === undefined ? current.phone : cleanPhone(body.phone),
     location: body.location === undefined ? current.location : cleanText(body.location, 120),
+    // Google sign-ups confirm they are 18+ on the button, recorded on their first visit back.
+    ageConfirmedAt: current.ageConfirmedAt ?? (body.ageConfirmed === true ? new Date().toISOString() : null),
     updatedAt: new Date().toISOString(),
   };
   await kv.set(customerKey(user.id), profile);

@@ -8,6 +8,7 @@ export interface CustomerProfile {
   phone: string;
   location: string;
   createdAt?: string;
+  ageConfirmedAt?: string | null;
 }
 
 export interface Customer {
@@ -115,4 +116,38 @@ export function recordOrder(order: {
   api('/orders', { method: 'POST', body: JSON.stringify(order), keepalive: true }).catch((error) =>
     console.warn('Order record not saved:', error)
   );
+}
+
+// ---------- Google sign-in ----------
+
+const GOOGLE_PENDING = 'sensual-kenya-google-login';
+let googleCheck: Promise<boolean> | null = null;
+
+/** True once Google is switched on in Supabase (Authentication > Providers). */
+export function googleEnabled(): Promise<boolean> {
+  googleCheck ??= fetch(`https://${projectId}.supabase.co/auth/v1/settings`, { headers: { apikey: publicAnonKey } })
+    .then((res) => res.json())
+    .then((settings) => settings?.external?.google === true)
+    .catch(() => false);
+  return googleCheck;
+}
+
+/** Sends the visitor to Google; they come back to the home page signed in. */
+export async function signInWithGoogle() {
+  sessionStorage.setItem(GOOGLE_PENDING, '1');
+  const { error } = await createClient().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${window.location.origin}/` },
+  });
+  if (error) {
+    sessionStorage.removeItem(GOOGLE_PENDING);
+    throw error;
+  }
+}
+
+/** Whether the visitor has just come back from Google (read once). */
+export function takeGoogleReturn(): boolean {
+  const pending = sessionStorage.getItem(GOOGLE_PENDING) === '1';
+  sessionStorage.removeItem(GOOGLE_PENDING);
+  return pending;
 }
