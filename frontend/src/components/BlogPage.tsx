@@ -1,3 +1,4 @@
+import { pathFor } from '../lib/routes';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Calendar, Clock, Heart, Search, Share2, Sparkles, PenLine } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
@@ -85,7 +86,7 @@ export function BlogPage({ onNavigate, onAddToCart, onViewProduct, initialArticl
   };
 
   const share = async (post: BlogPost) => {
-    const url = `${window.location.origin}${window.location.pathname}#/blog/${post.id}`;
+    const url = `${window.location.origin}${pathFor({ section: 'blog', article: post.id })}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: post.title, text: post.excerpt, url });

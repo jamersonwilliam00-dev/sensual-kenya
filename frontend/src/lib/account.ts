@@ -104,8 +104,7 @@ export async function loadSignedIn(): Promise<{ isAdmin: boolean; customer: Cust
  */
 export function openAdminPanel(token: string) {
   localStorage.setItem('sensual-kenya-admin', token);
-  window.location.hash = `/${import.meta.env.VITE_ADMIN_PATH}`;
-  window.location.reload();
+  window.location.assign(`/${import.meta.env.VITE_ADMIN_PATH}`);
 }
 
 /** Short reference the customer and the shop can both quote, e.g. SK-7Q4M2X. */

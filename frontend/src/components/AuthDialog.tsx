@@ -456,7 +456,7 @@ export function AuthDialog({ open, onOpenChange, onSuccess, mode = 'user' }: Aut
 
         <p className="text-xs text-center text-muted-foreground mt-4">
           Your details are only used for your orders and account. You can download or delete them any time from your account.{' '}
-          <a href="/#/privacy" onClick={() => onOpenChange(false)} className="text-primary underline">
+          <a href="/privacy" onClick={() => onOpenChange(false)} className="text-primary underline">
             Privacy Policy
           </a>
         </p>
