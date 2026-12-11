@@ -36,7 +36,7 @@ export function AgeGate() {
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
     >
       <div className="w-full max-w-md rounded-2xl border border-[#f5c542]/40 bg-[#0b0b0b] p-8 text-center text-white shadow-2xl">
-        <img src="/favicon.svg" alt="" width={72} height={72} className="mx-auto mb-4" />
+        <img src="/brand/sk-icon.png" alt="" width={72} height={72} className="mx-auto mb-4" />
         <p className="mb-2 inline-block rounded-full border border-[#f5c542]/60 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-[#f5c542]">
           18+ Adults only
         </p>

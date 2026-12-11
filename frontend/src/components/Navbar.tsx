@@ -1,6 +1,6 @@
+import { BrandLogo } from './BrandLogo';
 import { useState, useEffect } from "react";
 import {
-  Heart,
   ShoppingCart,
   Menu,
   X,
@@ -94,10 +94,7 @@ export function Navbar({
           onClick={() => handleNavigate("home")}
           className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-shrink"
         >
-          <Heart className="h-5 w-5 sm:h-6 sm:w-6 text-primary fill-primary flex-shrink-0" />
-          <span className="font-serif text-sm sm:text-base md:text-lg bg-gradient-to-r from-primary to-pink-400 bg-clip-text text-transparent truncate">
-            Sensual Kenya
-          </span>
+          <BrandLogo className="h-9 sm:h-10" />
         </button>
 
         <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
@@ -196,10 +193,7 @@ export function Navbar({
           onClick={() => handleNavigate("home")} 
           className="flex gap-2 items-center"
         >
-          <Heart className="h-7 w-7 xl:h-8 xl:w-8 fill-primary text-primary" />
-          <span className="font-serif text-xl xl:text-2xl bg-gradient-to-r from-primary to-pink-400 bg-clip-text text-transparent">
-            Sensual Kenya
-          </span>
+          <BrandLogo className="h-12 xl:h-14" />
         </button>
 
         <div className="flex gap-6 xl:gap-8">
