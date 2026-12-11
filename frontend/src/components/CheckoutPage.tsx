@@ -51,7 +51,8 @@ export function CheckoutPage({ product, onBack, customer }: CheckoutPageProps) {
   const [ageConfirmed, setAgeConfirmed] = useState(false);
 
   const handleRegionSelect = (charge: number, region: string) => {
-    setDeliveryFee(charge);
+    // An empty region means a delivery was picked but the area is not filled in yet
+    setDeliveryFee(region ? charge : null);
     setSelectedRegion(region);
     setFormData(prev => ({ ...prev, location: region }));
   };
@@ -384,7 +385,7 @@ ${formData.additionalNotes || 'None'}
                       {isProcessing 
                         ? 'Processing...' 
                         : deliveryFee === null 
-                          ? 'Select Delivery Location First'
+                          ? 'Choose delivery and add your area'
                           : !ageConfirmed
                             ? 'Confirm you are 18+ to order'
                             : 'Complete Order via WhatsApp'}
