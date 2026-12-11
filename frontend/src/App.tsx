@@ -9,6 +9,7 @@ import { ContactPage } from './components/ContactPage';
 import { AdminPanel } from './components/AdminPanel';
 import { AuthDialog } from './components/AuthDialog';
 import { SetPasswordDialog } from './components/SetPasswordDialog';
+import { AgeGate } from './components/legal/AgeGate';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { CheckoutPage } from './components/CheckoutPage';
 import { UserDashboard } from './components/UserDashboard';
@@ -632,9 +633,15 @@ export default function App() {
 
           <div className="border-t border-primary/10 pt-8">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <p className="text-sm text-muted-foreground">
-                © 2026 Sensual Kenya. All rights reserved.
-              </p>
+              <div className="text-center md:text-left">
+                <p className="text-sm text-muted-foreground">
+                  © 2026 Sensual Kenya. All rights reserved.
+                </p>
+                <p className="mt-1 max-w-xl text-xs text-muted-foreground">
+                  <span className="mr-1 rounded border border-primary/40 px-1 font-semibold text-primary">18+</span>
+                  Retail adult store for customers aged 18 and over only. Products are for adult personal use.
+                </p>
+              </div>
               <div className="flex items-center gap-6">
                 <span className="text-xs text-muted-foreground">
                   Made with <Heart className="h-3 w-3 inline fill-primary text-primary" /> in Kenya
@@ -653,6 +660,7 @@ export default function App() {
       />
 
       <SetPasswordDialog />
+      <AgeGate />
 
       <Toaster />
     </div>

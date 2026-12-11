@@ -8,6 +8,7 @@ import { RegionSelector } from './RegionSelector';
 import { Badge } from './ui/badge';
 import { PAYMENT, STORE } from '../config/payment';
 import { productArt } from '../config/images';
+import { PurchaseConsent } from './legal/PurchaseConsent';
 
 interface CartItem {
   id: string;
@@ -37,6 +38,8 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const total = subtotal + deliveryCharge;
 
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+
   const handleRegionSelect = (charge: number, region: string) => {
     setDeliveryCharge(charge);
     setDeliveryLocation(region);
@@ -45,6 +48,10 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
   const handleWhatsAppCheckout = () => {
     if (!deliveryLocation) {
       alert('Please select your delivery location first');
+      return;
+    }
+    if (!ageConfirmed) {
+      alert('Please confirm you are 18 or older');
       return;
     }
 
@@ -179,10 +186,11 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
                 </div>
               </CardContent>
               <CardFooter className="flex-col gap-3">
+                <PurchaseConsent checked={ageConfirmed} onChange={setAgeConfirmed} />
                 <Button 
                   className="w-full gap-2" 
                   onClick={handleWhatsAppCheckout}
-                  disabled={!deliveryLocation}
+                  disabled={!deliveryLocation || !ageConfirmed}
                 >
                   <MessageCircle className="h-4 w-4" />
                   Complete Order via WhatsApp
