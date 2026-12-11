@@ -172,14 +172,21 @@ async function requireCustomer(request: Request) {
 }
 
 // Helper to track analytics
+// Views only bump the daily totals; storing each one filled the database with rows nobody reads.
+const COUNT_ONLY_EVENTS = new Set(['page_view', 'product_view', 'blog_view']);
+
 async function trackEvent(eventType: string, data: any) {
   try {
-    const eventId = `analytics:events:${Date.now()}:${Math.random().toString(36).substring(7)}`;
-    await kv.set(eventId, {
-      type: eventType,
-      data,
-      timestamp: new Date().toISOString()
-    });
+    if (!COUNT_ONLY_EVENTS.has(eventType)) {
+      const eventId = `analytics:events:${Date.now()}:${Math.random().toString(36).substring(7)}`;
+      await kv.set(eventId, {
+        type: eventType,
+        data,
+        timestamp: new Date().toISOString()
+      });
+    }
+    // Now and then, clear out old event records and expired rate-limit counters
+    if (Math.random() < 0.02) cleanUpOldRecords();
 
     // Update daily stats
     const today = new Date().toISOString().split('T')[0];
@@ -208,6 +215,47 @@ async function trackEvent(eventType: string, data: any) {
   }
 }
 
+const KV_TABLE = 'kv_store_afd25991';
+
+async function cleanUpOldRecords() {
+  try {
+    const eventsCutoff = Date.now() - 90 * 24 * 60 * 60 * 1000; // keep 90 days of events
+    await supabase.from(KV_TABLE).delete().like('key', 'analytics:events:%').lt('key', `analytics:events:${eventsCutoff}`);
+    const windowCutoff = Math.floor(Date.now() / 1000 / 3600) - 24; // rate-limit hours older than a day
+    await supabase.from(KV_TABLE).delete().like('key', 'ratelimit:%').lt('key', `ratelimit:${windowCutoff}`);
+  } catch (error) {
+    console.log('Cleanup error:', error);
+  }
+}
+
+// ==================== RATE LIMITS ====================
+// Counts requests per visitor (IP address) per hour, so bots can't flood sign-ups or orders.
+function clientIp(request: Request) {
+  return (
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    request.headers.get('x-real-ip') ||
+    'unknown'
+  );
+}
+
+/** True if this visitor may go ahead; false once they pass `limit` in the current hour. */
+async function withinRateLimit(request: Request, action: string, limit: number) {
+  try {
+    const hour = Math.floor(Date.now() / 1000 / 3600);
+    const key = `ratelimit:${hour}:${action}:${clientIp(request)}`;
+    const count = ((await kv.get(key)) as number | null) ?? 0;
+    if (count >= limit) return false;
+    await kv.set(key, count + 1);
+    return true;
+  } catch (error) {
+    console.log('Rate limit check failed:', error);
+    return true; // never block real customers because of a counting error
+  }
+}
+
+const TOO_MANY = 'Too many attempts. Please wait a while and try again, or message us on WhatsApp.';
+
 // Helper to validate input
 function validateInput(data: any, requiredFields: string[]) {
   for (const field of requiredFields) {
@@ -231,6 +279,7 @@ function sanitize(input: string): string {
 
 app.post('/make-server-afd25991/signup', async (c) => {
   try {
+    if (!(await withinRateLimit(c.req.raw, 'signup', 5))) return c.json({ error: TOO_MANY }, 429);
     const body = await c.req.json();
     const email = String(body.email ?? '').trim().toLowerCase();
     const password = String(body.password ?? '');
@@ -557,6 +606,7 @@ app.post('/make-server-afd25991/categories/:store', async (c) => {
 // shop has a record of it. If the customer is logged in, the order joins their account.
 app.post('/make-server-afd25991/orders', async (c) => {
   try {
+    if (!(await withinRateLimit(c.req.raw, 'order', 20))) return c.json({ error: TOO_MANY }, 429);
     const body = await c.req.json();
 
     const items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];

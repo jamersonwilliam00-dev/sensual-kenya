@@ -15,15 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
     />
     <!-- Apply the saved theme before first paint to avoid a flash -->
-    <script>
-      (function () {
-        try {
-          var dark = localStorage.getItem('sensual-kenya-theme-choice') === 'dark';
-          document.documentElement.classList.toggle('dark', dark);
-          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <!-- Primary Meta Tags -->
     <title>
       Sensual Kenya | Premium Adult Toys & Lingerie Shop in Kenya | Discreet
