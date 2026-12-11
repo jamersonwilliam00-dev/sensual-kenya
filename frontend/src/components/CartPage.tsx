@@ -104,9 +104,9 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
       <div className="container mx-auto px-4 py-8">
         <h1 className="mb-8">Shopping Cart</h1>
 
-        <div className="grid lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Cart Items */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="lg:col-span-2 min-w-0 space-y-4">
             {items.map((item) => (
               <Card key={lineOf(item)}>
                 <CardContent className="p-4">
@@ -157,13 +157,13 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
                 </CardContent>
               </Card>
             ))}
-            <div className="pt-2">
+            <div className="hidden pt-2 lg:block">
               <DiscreetPromise />
             </div>
           </div>
 
           {/* Order Summary & Delivery */}
-          <div className="lg:col-span-1 space-y-4">
+          <div className="lg:col-span-1 min-w-0 space-y-4">
             {/* Region Selector */}
             <RegionSelector 
               onSelect={handleRegionSelect}
@@ -220,6 +220,9 @@ export function CartPage({ items, onUpdateQuantity, onRemove, onCheckout, onNavi
                 </p>
               </CardFooter>
             </Card>
+            <div className="lg:hidden">
+              <DiscreetPromise compact />
+            </div>
           </div>
         </div>
       </div>
