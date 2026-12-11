@@ -24,7 +24,7 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 import { ABOUT, FAQ, WHATSAPP_DISPLAY, faqStructuredData } from '../src/content/faq';
 import { DELIVERY_OPTIONS, formatCharge } from '../src/config/delivery';
-import { PAYMENT, STORE } from '../src/config/payment';
+import { HOURS, PAYMENT, STORE } from '../src/config/payment';
 import { SHOP_GROUPS, groupOf } from '../src/lib/categories';
 import { pathFor } from '../src/lib/routes';
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME, SITE_URL, summary } from '../src/lib/seo';
@@ -145,6 +145,9 @@ ${newest.length ? `<h2>New arrivals</h2>${productList(newest)}` : ''}
 <p>WhatsApp or call: ${esc(WHATSAPP_DISPLAY)}</p>
 <p>Shop: ${esc(STORE.pickupLocation)}, ${esc(STORE.city)}, Kenya</p>
 <p>Pay with ${esc(PAYMENT.method)}: ${esc(PAYMENT.number)}</p>
+<h2>Opening hours</h2>
+<ul>${HOURS.days.map((d) => `<li>${esc(d.day)}: ${esc(d.hours)}</li>`).join('')}</ul>
+<p>${esc(HOURS.whatsapp)}</p>
 <h2>Delivery</h2>${deliveryHtml}`,
     },
   ];

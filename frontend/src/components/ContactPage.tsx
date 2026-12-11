@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
-import { PAYMENT, STORE } from '../config/payment';
+import { HOURS, PAYMENT, STORE } from '../config/payment';
 import { IMAGES } from '../config/images';
 
 interface ContactPageProps {
@@ -229,11 +229,7 @@ export function ContactPage({ onShowAdminAuth }: ContactPageProps) {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 p-6">
-                {[
-                  { day: 'Monday - Friday', hours: '9:00 AM - 6:00 PM' },
-                  { day: 'Saturday', hours: '10:00 AM - 4:00 PM' },
-                  { day: 'Sunday', hours: 'Closed' }
-                ].map((schedule, index) => (
+                {HOURS.days.map((schedule, index) => (
                   <motion.div 
                     key={index}
                     className="flex justify-between items-center p-3 rounded-lg hover:bg-muted/50 transition-colors"
@@ -318,7 +314,7 @@ export function ContactPage({ onShowAdminAuth }: ContactPageProps) {
             className="text-center mt-8"
           >
             <p className="text-muted-foreground">
-              We typically respond within 24 hours • Available 9 AM - 9 PM EAT
+              {HOURS.whatsapp}
             </p>
           </motion.div>
 
