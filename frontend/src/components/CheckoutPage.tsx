@@ -91,6 +91,7 @@ export function CheckoutPage({ product, onBack, customer }: CheckoutPageProps) {
 ${formData.additionalNotes || 'None'}
 
 💳 *Payment:* ${PAYMENT.summary}
+I will send the M-Pesa message here to confirm payment.
     `.trim();
 
     const whatsappUrl = `https://wa.me/254112327141?text=${encodeURIComponent(message)}`;
@@ -238,6 +239,7 @@ ${formData.additionalNotes || 'None'}
                       <p className="text-xs text-muted-foreground">
                         Pay via {PAYMENT.method}: <span className="text-primary font-semibold">{PAYMENT.number}</span>
                       </p>
+                      <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">{PAYMENT.confirm}</p>
                     </div>
                   </div>
                 </div>

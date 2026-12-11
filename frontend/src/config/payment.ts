@@ -4,6 +4,8 @@ export const PAYMENT = {
   number: '0718880567',
   // Plain-text version for WhatsApp order messages
   summary: 'M-Pesa Pochi la Biashara or Send Money: 0718880567',
+  // Shown under the M-Pesa number
+  confirm: 'Payment is confirmed on WhatsApp. Send us your M-Pesa message after paying.',
 };
 
 // Shop details shown across the site
