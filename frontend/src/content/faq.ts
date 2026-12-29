@@ -5,6 +5,7 @@
  * config/, so changing a price or the M-Pesa number there updates this too.
  */
 import { DELIVERY_OPTIONS, formatCharge } from '../config/delivery';
+import { RIDER_MAX, RIDER_MIN, riderFee } from '../config/riderRates';
 import { HOURS, PAYMENT, STORE } from '../config/payment';
 
 export const WHATSAPP_DISPLAY = '+254 112 327 141';
@@ -39,7 +40,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     question: 'How much is delivery in Nairobi?',
-    answer: `Pickup at the shop is free. Drop-off within Nairobi CBD is ${delivery('cbd')}. A rider within Nairobi costs ${delivery('rider-9')} under 10 km and ${delivery('rider-20')} for 10–20 km, paid to the rider on arrival. Over 20 km starts ${delivery('rider-far')}, agreed with the rider. A shuttle parcel within the Nairobi area is ${delivery('shuttle-nairobi')}.`,
+    answer: `Pickup at the shop is free. Drop-off within Nairobi CBD is ${delivery('cbd')}. A bike rider costs KSh ${RIDER_MIN.toLocaleString()} to KSh ${RIDER_MAX.toLocaleString()} depending on your area, for example KSh ${riderFee('Kilimani')?.toLocaleString()} to Kilimani or Westlands, paid to the rider on arrival. Choose your area at checkout to see the price. A shuttle parcel within the Nairobi area is ${delivery('shuttle-nairobi')}.`,
   },
   {
     question: 'How do I pay?',

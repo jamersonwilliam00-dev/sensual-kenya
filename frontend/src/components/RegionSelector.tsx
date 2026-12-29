@@ -5,6 +5,7 @@ import { Input } from './ui/input';
 import { PickupMtaaniSelector } from './PickupMtaaniSelector';
 import { projectId, publicAnonKey } from '../utils/supabase/info';
 import { DELIVERY_OPTIONS, formatCharge } from '../config/delivery';
+import { RIDER_RATES, riderFee } from '../config/riderRates';
 
 // Checked once per page load: is Pickup Mtaani configured on the server?
 let pickupMtaaniStatus: Promise<boolean> | null = null;
@@ -20,7 +21,7 @@ function isPickupMtaaniEnabled() {
 }
 
 interface RegionSelectorProps {
-  /** Called with the fee and a description such as "Rider, under 10 km – Kilimani, near Yaya" ('' while the area is missing) */
+  /** Called with the fee and a description such as "Bike rider – Kilimani – near Yaya" ('' while the area is missing) */
   onSelect: (charge: number, region: string) => void;
   selectedRegion?: string;
 }
@@ -33,8 +34,13 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
   const [choice, setChoice] = useState<string | null>(
     selectedRegion?.startsWith('Pickup Mtaani') ? PICKUP_MTAANI : initial?.id ?? null
   );
+  // What follows the choice's name, e.g. "Kilimani – near Yaya" for a bike rider
+  const rest = initial && selectedRegion ? selectedRegion.slice(initial.order.length).replace(/^ – /, '') : '';
+  const savedArea = initial?.byArea ? rest.split(' – ')[0] : '';
+  const [area, setArea] = useState(savedArea && riderFee(savedArea) !== null ? savedArea : '');
+  const [areaSearch, setAreaSearch] = useState('');
   const [address, setAddress] = useState(
-    initial && selectedRegion ? selectedRegion.slice(initial.order.length).replace(/^ – /, '') : ''
+    initial?.byArea && area ? rest.slice(area.length).replace(/^ – /, '') : rest
   );
   const [pickupMtaaniEnabled, setPickupMtaaniEnabled] = useState(false);
 
@@ -50,15 +56,27 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
 
   const selected = DELIVERY_OPTIONS.find((option) => option.id === choice) ?? null;
 
-  // Tell the page once the choice is complete (deliveries also need a place)
+  const areaFee = selected?.byArea && area ? riderFee(area) : null;
+
+  // Tell the page once the choice is complete (deliveries also need a place, a bike rider also needs the area)
   useEffect(() => {
     if (!selected) return;
     const place = address.trim();
-    if (!selected.needsAddress) onSelect(selected.charge, selected.order);
+    if (selected.byArea) {
+      if (areaFee === null) onSelect(selected.charge, '');
+      else onSelect(areaFee, place.length >= 3 ? `${selected.order} – ${area} – ${place}` : '');
+    } else if (!selected.needsAddress) onSelect(selected.charge, selected.order);
     else if (place.length >= 3) onSelect(selected.charge, `${selected.order} – ${place}`);
     else onSelect(selected.charge, '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [choice, address]);
+  }, [choice, address, area]);
+
+  // Rider areas grouped by price, narrowed by what the customer types (the chosen area always stays in the list)
+  const search = areaSearch.trim().toLowerCase();
+  const riderGroups = RIDER_RATES.map((rate) => ({
+    fee: rate.fee,
+    areas: rate.areas.filter((name) => !search || name === area || name.toLowerCase().includes(search)),
+  })).filter((rate) => rate.areas.length > 0);
 
   const row = (id: string, label: string, note: string, price: string, disabled = false) => {
     const active = choice === id;
@@ -104,7 +122,14 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
       </CardHeader>
       <CardContent className="space-y-4">
         <ul role="radiogroup" aria-label="Delivery option" className="divide-y overflow-hidden rounded-xl border">
-          {DELIVERY_OPTIONS.map((option) => row(option.id, option.label, option.note, formatCharge(option)))}
+          {DELIVERY_OPTIONS.map((option) =>
+            row(
+              option.id,
+              option.label,
+              option.note,
+              option.byArea && choice === option.id && areaFee !== null ? `KSh ${areaFee.toLocaleString()}` : formatCharge(option)
+            )
+          )}
           {pickupMtaaniEnabled
             ? row(PICKUP_MTAANI, 'Pickup Mtaani agent', 'Collect from an agent near you, countrywide', 'varies')
             : row(PICKUP_MTAANI, 'Pickup Mtaani agent', 'Countrywide pickup points', 'Coming soon', true)}
@@ -112,16 +137,63 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
 
         {choice === PICKUP_MTAANI && <PickupMtaaniSelector onSelect={onSelect} selectedRegion={selectedRegion} />}
 
+        {selected?.byArea && (
+          <div className="space-y-2 text-sm">
+            <label className="block">
+              <span className="mb-1 block font-medium">Your area</span>
+              <Input
+                value={areaSearch}
+                onChange={(event) => setAreaSearch(event.target.value)}
+                maxLength={60}
+                placeholder="Search, e.g. Kilimani"
+                aria-label="Search rider areas"
+              />
+            </label>
+            <select
+              value={area}
+              onChange={(event) => setArea(event.target.value)}
+              aria-label="Rider delivery area"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            >
+              <option value="">{riderGroups.length ? 'Choose your area' : 'No area matches your search'}</option>
+              {riderGroups.map((rate) => (
+                <optgroup key={rate.fee} label={`KSh ${rate.fee.toLocaleString()}`}>
+                  {rate.areas.map((name) => (
+                    <option key={name} value={name}>
+                      {name} · KSh {rate.fee.toLocaleString()}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            {areaFee !== null && (
+              <span className="block text-xs text-muted-foreground">
+                Rider to {area}: KSh {areaFee.toLocaleString()}
+              </span>
+            )}
+          </div>
+        )}
+
         {selected?.needsAddress && (
           <label className="block text-sm">
             <span className="mb-1 block font-medium">
-              {selected.id === 'countrywide' ? 'Town and pickup point' : 'Area and nearest landmark'}
+              {selected.id === 'countrywide'
+                ? 'Town and pickup point'
+                : selected.byArea
+                  ? 'Estate, building or nearest landmark'
+                  : 'Area and nearest landmark'}
             </span>
             <Input
               value={address}
               onChange={(event) => setAddress(event.target.value)}
               maxLength={120}
-              placeholder={selected.id === 'countrywide' ? 'e.g. Nakuru, Ronald Ngala office' : 'e.g. Kilimani, near Yaya Centre'}
+              placeholder={
+                selected.id === 'countrywide'
+                  ? 'e.g. Nakuru, Ronald Ngala office'
+                  : selected.byArea
+                    ? 'e.g. near Yaya Centre'
+                    : 'e.g. Kilimani, near Yaya Centre'
+              }
               autoComplete="address-level2"
             />
             <span className="mt-1 block text-xs text-muted-foreground">
