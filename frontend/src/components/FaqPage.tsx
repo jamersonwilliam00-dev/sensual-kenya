@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { MessageCircle, Store } from 'lucide-react';
 import { ABOUT, FAQ, WHATSAPP_DISPLAY, faqStructuredData } from '../content/faq';
+import { RIDER_RATES } from '../config/riderRates';
 import { setStructuredData } from '../lib/seo';
 import { DiscreetPromise } from './DiscreetPromise';
 
@@ -32,6 +33,19 @@ export function FaqPage({ onNavigate }: { onNavigate: (section: string) => void 
               <h3 className="mb-2 font-semibold">{item.question}</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">{item.answer}</p>
             </section>
+          ))}
+        </div>
+
+        <h2 id="rider-prices" className="mb-2 mt-10 text-2xl font-semibold">Bike rider delivery prices</h2>
+        <p className="mb-5 text-sm text-muted-foreground">
+          Choose Bike rider delivery at checkout and pick your area. You pay the rider on arrival.
+        </p>
+        <div className="divide-y overflow-hidden rounded-2xl border">
+          {RIDER_RATES.map((rate) => (
+            <div key={rate.fee} className="flex gap-4 p-4 text-sm">
+              <span className="w-24 shrink-0 font-semibold tabular-nums text-primary">KSh {rate.fee.toLocaleString()}</span>
+              <span className="text-muted-foreground">{rate.areas.join(', ')}</span>
+            </div>
           ))}
         </div>
 
