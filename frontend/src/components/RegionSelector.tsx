@@ -171,6 +171,17 @@ export function RegionSelector({ onSelect, selectedRegion }: RegionSelectorProps
                 Rider to {area}: KSh {areaFee.toLocaleString()}
               </span>
             )}
+            <details open={areaFee === null} className="rounded-xl border bg-muted/30 px-3 py-1">
+              <summary className="cursor-pointer py-1.5 text-xs font-semibold">Rider prices by area</summary>
+              <ul className="divide-y pb-1">
+                {RIDER_RATES.map((rate) => (
+                  <li key={rate.fee} className="flex gap-3 py-1.5 text-xs">
+                    <span className="w-16 shrink-0 font-semibold tabular-nums">KSh {rate.fee.toLocaleString()}</span>
+                    <span className="text-muted-foreground">{rate.areas.join(', ')}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         )}
 
